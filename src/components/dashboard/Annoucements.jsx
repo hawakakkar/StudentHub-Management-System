@@ -1,11 +1,15 @@
 import { FaArrowRight, FaBell } from "react-icons/fa";
 import { HiOutlineMegaphone } from "react-icons/hi2";
+import {BotMessageSquare} from "lucide-react";
 export default function Annoucements() {
     return (
         <>
-            <div className="bg-white w-100 h-34 shadow-md  rounded-md justify-between ml-4 mt-4">
-                <div className="flex flex-row justify-between">
-                    <h1 className="text-[#082050] font-bold ml-6">Announcements</h1>
+            <div className=" w-100 h-34 shadow-md  rounded-md justify-between ml-4 mt-4">
+                <div className="flex flex-row justify-between bg-white shadow-md rounded-md">
+                    <div className="flex flex-row ">
+                    <BotMessageSquare size={22 } className="ml-4 mt-0.5"/>
+                    <h1 className="text-[#082050] font-bold ml-1.5">Announcements</h1>
+                    </div>
                     <div className="flex flex-row ">
                  
            <p className="text-blue-600 font-bold mr-2">View All</p>

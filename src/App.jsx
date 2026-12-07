@@ -4,6 +4,7 @@ import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
 import "./App.css";
 import Dashboard from "./pages/Dashboard"
+import Timetable from "./pages/Timetable";
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="./pages/login" element={<Login />} />
         <Route path="/pages/SignUp" element={<SignUp />} />
         <Route path="/dashboard" element={<Dashboard />}/>
+        <Route path="/Timetable" element={<Timetable />}/>
         <Route
           path="*"
           element={<h1 className="non-found"> 404 - Page Not Found</h1>}
