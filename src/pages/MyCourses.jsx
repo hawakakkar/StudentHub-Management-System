@@ -479,7 +479,7 @@ function MyCoursesContent() {
                   <div className="flex items-center justify-between border-t border-slate-100 pt-3">
                     <button
                       type="button"
-                      onClick={() => setSelectedCourse(course)}
+                      onClick={() => setSelectedCourse(CourseDetails)}
                       className="flex items-center gap-2 text-xs font-bold text-[#082050] transition hover:text-blue-600"
                     >
                       <CirclePlay className="text-[21px] text-blue-600" />
@@ -514,7 +514,7 @@ function MyCoursesContent() {
         {/* Right Column */}
         <aside className="flex flex-col gap-4">
           {/* AI Assistant */}
-          <div className="relative flex min-h-[197px] items-center overflow-hidden rounded-[22px] bg-[#071d49] p-5 text-white shadow-lg">
+          <div className="relative flex min-h-[200px] items-center overflow-hidden rounded-[22px] bg-[#071d49] p-5 text-white shadow-lg">
             <div className="absolute inset-0 bg-gradient-to-r from-[#071d49] via-[#092b68] to-[#124b9c]" />
 
             <div className="relative z-10 max-w-[65%]">
@@ -540,7 +540,7 @@ function MyCoursesContent() {
           </div>
 
           {/* Course Progress */}
-          <div className="rounded-[22px] min-h-[180px] border border-[#dce5ff] bg-white p-5 shadow-[0_4px_14px_rgba(31,60,120,0.09)]">
+          <div className="rounded-[22px] min-h-[220px] border border-[#dce5ff] bg-white p-5 shadow-[0_4px_14px_rgba(31,60,120,0.09)]">
             <h3 className="mb-5 flex items-center gap-2 font-extrabold text-[#071d49]">
               <ChartLine className="text-lg" />
               Course Progress
@@ -624,7 +624,7 @@ function MyCoursesContent() {
                 ))}
             </div>
 
-            <div className="mt-2 border-t border-[#edf0f7] pt-2 text-center">
+            <div className="mt-5 border-t border-[#edf0f7] pt-2 text-center">
               <button
                 type="button"
                 onClick={() => setShowAllInstructors((prev) => !prev)}
