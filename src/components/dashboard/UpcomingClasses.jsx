@@ -3,7 +3,7 @@ import {CalendarClock, Laptop, Laptop2} from "lucide-react"
 export default function UpcomingClasses(){
     return(
         <>
-        <div className=" bg-white w-94 h-53 shadow-md rounded-xl flex flex-col justify-between ml-16">
+        <div className=" bg-white w-102 ml-6 h-51 shadow-md rounded-xl flex flex-col justify-between ">
             {/* Learning Procress */}
            <div className="flex flex-row justify-between">
            <div className="flex flex-row ml-4 mt-1">

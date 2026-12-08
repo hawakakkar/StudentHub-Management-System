@@ -1,10 +1,10 @@
-import backgroundImage from "../../assets/583615da9ffc544c7e528da95f1e720b.jpg";
+import backgroundImage from "../../assets/IMG-20261207-WA0037.jpg";
 import {Send, BotMessageSquare} from "lucide-react";
 import { FaCircle } from "react-icons/fa";
 export default function AIAssistant(){
     return(
         <>
-        <div className=" bg-white w-84 h-full shadow-md  flex ml-18 overflow-hidden">
+        <div className=" w-100 h-51 flex overflow-hidden ml-6">
         <div style={{backgroundImage:`url(${backgroundImage})`}} className="items-center  w-full bg-no-repeat h-full boject-cover bg-cover rounded-xl bg-center">
             <div className="flex flex-row justify-between">
             <div className="flex flex-row ml-3 mt-1">

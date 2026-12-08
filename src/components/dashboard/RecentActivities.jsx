@@ -3,8 +3,8 @@ import { FaArrowRight, FaCalendar } from "react-icons/fa"
 export default function RecentActivities() {
     return (
         <>
-            <div className="bg-white w-84 h-34  shadow-md ml-40 rounded-md justify-between mt-4">
-                    <div className="flex flex-row justify-between bg-white rounded-2xl shadow-2xl h-8">
+            <div className="bg-white w-100 h-48 shadow-md ml-40 rounded-md justify-between mt-1">
+                    <div className="flex flex-row justify-between bg-white rounded-2xl shadow-2xl h-12 pt-4">
                 <div className="flex flex-row ml-6">
                 <FaCalendar size={14} className="mt-1"/>
                 <h1 className="text-[#082050] font-bold ml-1">Recent Activities</h1>
@@ -17,7 +17,7 @@ export default function RecentActivities() {
            
                     </div>
                     
-                    <div className="text-[#082050] flex flex-row ml-4 justify-between mt-4 mr-3 mb-2">
+                    <div className="text-[#082050] flex flex-row ml-4 justify-between mt-10 mr-3 mb-2">
                     <p className="text-xs">Your completed: <span className="font-bold text-xs">Calculus Quiz</span></p>
                     <p className="text-[9px]">2 hours ago</p>
                     </div>

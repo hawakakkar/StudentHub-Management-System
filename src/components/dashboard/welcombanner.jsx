@@ -1,6 +1,5 @@
 import { FaSearch,FaBell, FaSun, FaUserCircle, FaChevronDown,FaArrowRight } from "react-icons/fa"
 import backgroundImage from "../../assets/IMG-20261204-WA0002.jpg"
-import { ArrowRight } from "lucide-react"
 export default function Welcombanner(){
     return(
        <>
