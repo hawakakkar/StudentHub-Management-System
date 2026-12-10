@@ -30,7 +30,7 @@ export default function SignUp() {
         {/* LEFT SIDE */}
         <section className="hidden w-[58%] flex-col justify-between px-10 py-9 text-slate-900 lg:flex xl:w-[59%] xl:px-16 xl:py-10">
           {/* Logo */}
-          <div className="ml-9 mt-15 flex items-center gap-3">
+          <div className="ml-9 mt-[60px] flex items-center gap-3">
             <img
               src={logo}
               alt="Logo"
@@ -71,7 +71,7 @@ export default function SignUp() {
           </div>
 
           {/* Statistics Cards */}
-          <div className="ml-10 mb-50 mt-5 flex items-center gap-8">
+          <div className="ml-10 mb-[200px] mt-5 flex items-center gap-8">
             <div className="h-[120px] w-[155px] shrink-0 rounded-[22px] border border-white/75 bg-white/45 p-4 text-center shadow-[0_5px_20px_rgba(31,38,135,0.10)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:bg-white/65">
               <FaBookOpen className="mx-auto mb-2 text-[25px] text-[#082050]" />
 
@@ -104,21 +104,22 @@ export default function SignUp() {
               </p>
             </div>
           </div>
+
+          {/* Back to Home */}
           <div>
             <button
               type="button"
               onClick={() => navigate("/")}
-              className={`h-[40px] w-[170px] shrink-0 flex flex-1 items-center ml-7  justify-center gap-1 rounded-full border border-white/70 bg-white/60 px-6 py-4 text-[10px] font-semibold transition-all duration-300 sm:text-[10px]`}
+              className="ml-7 flex h-[40px] w-[170px] shrink-0 items-center justify-center gap-1 rounded-full border border-white/70 bg-white/60 px-6 py-4 text-[10px] font-semibold transition-all duration-300 sm:text-[10px]"
             >
               Back to home
-              <FaArrowRight className="mt-1 mx-auto items-center text-[15px] text-[#082050]" />
+              <FaArrowRight className="mx-auto mt-1 items-center text-[15px] text-[#082050]" />
             </button>
           </div>
         </section>
 
         {/* RIGHT SIDE - SIGN UP */}
         <section className="flex flex-1 items-center justify-center px-4 py-7 sm:px-8 lg:w-[42%] lg:flex-none lg:justify-start lg:py-8 lg:pt-16 lg:pl-5 lg:pr-8 xl:pl-10">
-          {" "}
           <SignUpForm />
         </section>
       </main>

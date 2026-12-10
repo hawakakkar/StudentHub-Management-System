@@ -21,14 +21,38 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import school from "../assets/login-images/school-bg.png";
 import logo from "/logo-images/logo.png";
+import { ADMIN_ACCOUNT } from "../config/adminConfig";
 
 const STORAGE_KEY = "smartEducationLogin";
+const USERS_STORAGE_KEY = "smartEducationStudents";
+
 const getSavedData = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     return saved ? JSON.parse(saved) : {};
   } catch {
     return {};
+  }
+};
+
+// Get registered student accounts
+const getRegisteredUsers = () => {
+  try {
+    const savedUsers = localStorage.getItem(USERS_STORAGE_KEY);
+    if (!savedUsers) return [];
+
+    const parsedUsers = JSON.parse(savedUsers);
+
+    // Supports an array of users or a single user object
+    if (Array.isArray(parsedUsers)) return parsedUsers;
+    if (parsedUsers && typeof parsedUsers === "object") {
+      return [parsedUsers];
+    }
+
+    return [];
+  } catch (err) {
+    console.error("Users storage error:", err);
+    return [];
   }
 };
 
@@ -65,37 +89,102 @@ const Login = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setError("Please fill in all fields.");
       return;
     }
 
     setError("");
+
+    // Teacher dashboard is currently unavailable
+    if (role === "teacher") {
+      setError("Teacher Dashboard is currently unavailable.");
+      return;
+    }
+
     setIsLoading(true);
 
     setTimeout(() => {
+      let authenticatedUser = null;
+
+      // Admin Login
+      if (role === "admin") {
+        if (
+          email.trim().toLowerCase() === ADMIN_ACCOUNT.email.toLowerCase() &&
+          password === ADMIN_ACCOUNT.password
+        ) {
+          authenticatedUser = {
+            name: ADMIN_ACCOUNT.fullName,
+            email: ADMIN_ACCOUNT.email,
+            role: "admin",
+          };
+        }
+      }
+
+      // Student Login
+      if (role === "student") {
+        const registeredUsers = getRegisteredUsers();
+
+        const student = registeredUsers.find((user) => {
+          return (
+            user.email?.toLowerCase() === email.trim().toLowerCase() &&
+            user.password === password &&
+            (!user.role || user.role === "student")
+          );
+        });
+
+        if (student) {
+          authenticatedUser = {
+            name:
+              student.fullname || student.fullName || student.name || "Student",
+            email: student.email,
+            role: "student",
+          };
+        }
+      }
+
       setIsLoading(false);
 
-      if (email === "test@test.com" && password === "123456") {
+      // Login successful
+      if (authenticatedUser) {
         try {
+          const session = {
+            ...authenticatedUser,
+            isAuthenticated: true,
+            loginTime: new Date().toISOString(),
+          };
+
           localStorage.setItem(
             "smartEducationSession",
-            JSON.stringify({
-              email,
-              role,
-              isAuthenticated: true,
-              loginTime: new Date().toISOString(),
-            }),
+            JSON.stringify(session),
           );
+
+          localStorage.setItem("isLoggedIn", "true");
+
+          // Notify components in the same browser tab
+          window.dispatchEvent(new Event("authChange"));
+
+          alert(`Login Successful! Welcome ${authenticatedUser.name}.`);
+
+          if (authenticatedUser.role === "admin") {
+            navigate("/pages/admin/dashboard");
+          } else {
+            navigate("/pages/dashboard");
+          }
         } catch (err) {
           console.error("Session storage error:", err);
+          setError("Unable to save your login session. Please try again.");
         }
-
-        alert(`Login Successful! Welcome ${role}.`);
       } else {
-        setError("Invalid email or password. (Try test@test.com / 123456)");
+        if (role === "admin") {
+          setError("Invalid admin email or password.");
+        } else {
+          setError(
+            "Invalid email or password. Please check your registered account.",
+          );
+        }
       }
-    }, 1500);
+    }, 1000);
   };
 
   return (
@@ -218,7 +307,10 @@ const Login = () => {
             <div className="mb-6 flex item-center gap-1 ">
               <button
                 type="button"
-                onClick={() => setRole("student")}
+                onClick={() => {
+                  setRole("student");
+                  setError("");
+                }}
                 className={` h-[40px] w-[100px] shrink-0 flex flex-1 items-center justify-center gap-2 rounded-full border border-white/70 px-2 py-3 text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
                   role === "student"
                     ? "border-[#071d49] bg-[#071d49] text-white shadow-[0_5px_15px_rgba(7,29,73,0.25)]"
@@ -231,7 +323,10 @@ const Login = () => {
 
               <button
                 type="button"
-                onClick={() => setRole("teacher")}
+                onClick={() => {
+                  setRole("teacher");
+                  setError("");
+                }}
                 className={`h-[40px] w-[100px] shrink-0 flex flex-1 items-center justify-center gap-2 rounded-full border border-white/70 px-2 py-3 text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
                   role === "teacher"
                     ? "border-[#071d49] bg-[#071d49] text-white shadow-[0_5px_15px_rgba(7,29,73,0.25)]"
@@ -244,7 +339,10 @@ const Login = () => {
 
               <button
                 type="button"
-                onClick={() => setRole("admin")}
+                onClick={() => {
+                  setRole("admin");
+                  setError("");
+                }}
                 className={`h-[40px] w-[100px] shrink-0 flex flex-1 items-center justify-center gap-2 rounded-full border border-white/70 px-2 py-3 text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
                   role === "admin"
                     ? "border-[#071d49] bg-[#071d49] text-white shadow-[0_5px_15px_rgba(7,29,73,0.25)]"
@@ -384,7 +482,7 @@ const Login = () => {
             <p className=" -translate-y-3/2 text-center text-[13px] font-medium text-slate-700">
               Don't have an account?
               <a
-                href="/signup"
+                href="/pages/signup"
                 className="ml-2 font-extrabold text-[#082050] transition-colors hover:text-[#0953CB] hover:underline"
               >
                 Sign Up
@@ -429,7 +527,7 @@ const Login = () => {
         {/* Copyright */}
         <div className="text-center">
           <p className="text-[11px] font-medium text-slate-600">
-            © 2025 Your Name. All rights reserved.
+            ©️ 2025 Your Name. All rights reserved.
           </p>
         </div>
       </footer>

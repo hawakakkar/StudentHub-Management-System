@@ -181,7 +181,7 @@ export default function Contact() {
           </div>
 
           <a
-            href="/signup"
+            href="/pages/signup"
             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-[#0b1f49] transition hover:bg-blue-50"
           >
             Sign Up Free

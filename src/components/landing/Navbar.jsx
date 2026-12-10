@@ -4,21 +4,43 @@ import { Search, Sun, ArrowRight } from "lucide-react";
 
 export default function Navbar() {
   const [activeTab, setActiveTab] = useState("home");
+
   const [isLoggedIn, setIsLoggedIn] = useState(
     localStorage.getItem("isLoggedIn") === "true",
   );
 
+  const [userRole, setUserRole] = useState("");
+
   useEffect(() => {
     const checkLogin = () => {
-      setIsLoggedIn(localStorage.getItem("isLoggedIn") === "true");
+      const loggedIn = localStorage.getItem("isLoggedIn") === "true";
+
+      setIsLoggedIn(loggedIn);
+
+      try {
+        const session = JSON.parse(
+          localStorage.getItem("smartEducationSession") || "{}",
+        );
+
+        setUserRole(session.role || "");
+      } catch {
+        setUserRole("");
+      }
     };
 
+    checkLogin();
+
     window.addEventListener("storage", checkLogin);
+    window.addEventListener("authChange", checkLogin);
 
     return () => {
       window.removeEventListener("storage", checkLogin);
+      window.removeEventListener("authChange", checkLogin);
     };
   }, []);
+
+  const dashboardPath =
+    userRole === "admin" ? "/pages/admin/dashboard" : "/pages/dashboard";
 
   return (
     <>
@@ -27,19 +49,19 @@ export default function Navbar() {
         <div className="flex h-[76px] items-center gap-10 rounded-full border border-white/40 bg-white/15 px-5 py-1 shadow-lg shadow-blue-950/10 backdrop-blur-xl">
           <a
             href="#home"
-            className="logo flex shrink-0 items-center gap-3 text-[#071735]"
+            className="logo flex shrink-0 items-center gap-3 text-[#082050]"
           >
             <img
               src="/logo-images/logo.png"
               alt="Student-Management-Sytem Logo"
-              className="h-20 w-20  object-contain"
+              className="h-20 w-20 object-contain"
             />
 
             <div className="leading-tight">
               <h2 className="text-l font-extrabold tracking-tight">
                 EduSphere
               </h2>
-              <p className="mt-1 text-[10px] font-semibold text-[#071735]/75">
+              <p className="mt-1 text-[10px] font-semibold text-[#082050]/75">
                 Smart Education Platform
               </p>
             </div>
@@ -52,8 +74,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("home")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "home"
-                  ? "bg-[#071735] text-white shadow-md"
-                  : "text-[#071735] hover:bg-white/20"
+                  ? "bg-[#082050] text-white shadow-md"
+                  : "text-[#082050] hover:bg-white/20"
               }`}
             >
               Home
@@ -64,8 +86,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("features")}
               className={`flex items-center gap-1 rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "features"
-                  ? "bg-[#071735] text-white shadow-md"
-                  : "text-[#071735] hover:bg-white/20"
+                  ? "bg-[#082050] text-white shadow-md"
+                  : "text-[#082050] hover:bg-white/20"
               }`}
             >
               Features
@@ -76,19 +98,20 @@ export default function Navbar() {
               onClick={() => setActiveTab("about")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "about"
-                  ? "bg-[#071735] text-white shadow-md"
-                  : "text-[#071735] hover:bg-white/20"
+                  ? "bg-[#082050] text-white shadow-md"
+                  : "text-[#082050] hover:bg-white/20"
               }`}
             >
               About
             </a>
+
             <a
               href="#feedbacks"
               onClick={() => setActiveTab("feedbacks")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "feedbacks"
-                  ? "bg-[#071735] text-white shadow-md"
-                  : "text-[#071735] hover:bg-white/20"
+                  ? "bg-[#082050] text-white shadow-md"
+                  : "text-[#082050] hover:bg-white/20"
               }`}
             >
               Feedback
@@ -99,8 +122,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("contact")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "contact"
-                  ? "bg-[#071735] text-white shadow-md"
-                  : "text-[#071735] hover:bg-white/20"
+                  ? "bg-[#082050] text-white shadow-md"
+                  : "text-[#082050] hover:bg-white/20"
               }`}
             >
               Contact
@@ -110,15 +133,15 @@ export default function Navbar() {
 
         {/*Search and Authentication Part*/}
         <div className="nav-actions flex h-[76px] shrink-0 items-center gap-3 rounded-full border border-white/40 bg-white/20 px-7 shadow-lg shadow-blue-950/10 backdrop-blur-xl">
-          <div className="search-box flex w-52items-center gap-1 rounded-full border border-white/40 bg-white/15 px-6 py-2 text-[#071735]">
+          <div className="search-box flex w-52 items-center gap-1 rounded-full border border-white/40 bg-white/15 px-6 py-2 text-[#082050]">
             <Search
               size={15}
-              className="shrink-0 relative top-1.5 -translate-x-2"
+              className="relative top-1.5 shrink-0 -translate-x-2"
             />
             <input
               type="text"
               placeholder="Search anything..."
-              className="w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-[#071735]/65"
+              className="w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-[#082050]/65"
             />
           </div>
 
@@ -132,7 +155,7 @@ export default function Navbar() {
 
           {isLoggedIn ? (
             <Link
-              to="/pages/Dashboard"
+              to={dashboardPath}
               className="rounded-full bg-[#082050] px-5 py-2 text-sm font-bold text-white shadow-md transition hover:bg-[#0b2c68]"
             >
               Dashboard
@@ -141,13 +164,13 @@ export default function Navbar() {
             <>
               <Link
                 to="/pages/login"
-                className="login-btn rounded-full border border-white/60 bg-[#082050] px-4 py-2 text-sm font-bold text-[#fff] shadow-sm transition hover:bg-[#0b2c68]"
+                className="login-btn rounded-full border border-white/60 bg-[#082050] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0b2c68]"
               >
                 Login
               </Link>
 
               <Link
-                to="./pages/SignUp"
+                to="/pages/signup"
                 className="signup-btn flex items-center gap-2 whitespace-nowrap rounded-full bg-[#082050] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:bg-[#0b2c68]"
               >
                 Sign Up <ArrowRight size={16} />

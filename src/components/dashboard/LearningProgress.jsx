@@ -1,0 +1,63 @@
+import { TrendingUp } from "lucide-react";
+import { FaChevronDown, FaCircle } from "react-icons/fa";
+export default function LearninProgress({ Percentage = 76 }) {
+  const radius = 48;
+  const circuference = 2 * Math.PI * radius;
+  const strockDashoffest = circuference - (Percentage / 100) * circuference;
+  return (
+    <>
+      <div className="bg-white w-110 h-60 mt-5 flex flex-col rounded-[22px] border border-[#dce5ff] bg-white p-5 shadow-[0_4px_14px_rgba(31,60,120,0.09)] transition duration-300 hover:shadow-lg">
+        <div className="ml-4 mt-2 flex flex-row ">
+          <TrendingUp size={20} className="text-[#082050] mr-2 mt-1" />
+          <p className="text-[#082050] font-bold mr-4">My Learning Progress</p>
+
+          <div className="bg-gray-200 rounded-4xl w-[100px] h-7 flex items-center pl-1 justify-around ml-8">
+            <p className="text-xs"> This semester</p>
+            <FaChevronDown size={10} />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-6 px-6 mt-6 justify-between">
+          <div className="flex relative items-center justify-center w-[120px] h-[120px] shrink-0">
+            <svg className="w-[120px] h-[120px]">
+              <circle
+                cx={60}
+                cy={60}
+                r={radius}
+                fill="transparent"
+                stroke="#1D4ED8"
+                strokeWidth={12}
+                strokeDashoffset={strockDashoffest}
+                strokeDasharray={circuference}
+                strokeLinecap="round"
+                className="transition-all duration-700 ease-out"
+              />
+            </svg>
+            <div className="absolute flex flex-col items-center justify-center">
+              <p className="text-[#082050] text-xl font-bold">{Percentage}%</p>
+              <p className="text-[10px] text-[#082050]">Overall Progress</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-row gap-2">
+              <FaCircle size={10} className="text-blue-700 mt-1" />
+              <p className="text-xs text-[#082050]">completed</p>
+
+              <p className="text-xs text-[#082050] font-bold ml-4">76%</p>
+            </div>
+            <div className="flex flex-row gap-2">
+              <FaCircle size={10} className="text-blue-400 mt-1" />
+              <p className="text-xs text-[#082050]">In Progress</p>
+              <p className="text-xs text-[#082050] font-bold ml-4">14%</p>
+            </div>
+            <div className="flex flex-row gap-2">
+              <FaCircle size={10} className="text-blue-200 mt-1" />
+              <p className="text-xs text-[#082050]">Not Started</p>
+              <p className="text-xs text-[#082050] font-bold ml-4">10%</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { Lock, Eye, EyeOff } from "lucide-react";
 
-export default function PasswordInput() {
-  const [password, setpassword] = useState("");
-  const [confirmpassword, setconfirmpassword] = useState("");
+export default function PasswordInput({
+  password,
+  setPassword,
+  confirmpassword,
+  setConfirmpassword,
+}) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -18,7 +21,7 @@ export default function PasswordInput() {
           placeholder="Password"
           required
           value={password}
-          onChange={(event) => setpassword(event.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
           className="h-[45px] w-full rounded-full border border-white/80 bg-white/45 pl-14 pr-12 text-[13px] font-medium text-[#071d49] shadow-[0_3px_12px_rgba(31,38,135,0.07)] outline-none backdrop-blur-xl transition-all placeholder:text-[13px] placeholder:text-slate-500 focus:border-blue-400 focus:bg-white/75 focus:ring-2 focus:ring-blue-100"
         />
 
@@ -41,7 +44,7 @@ export default function PasswordInput() {
           placeholder="Confirm Password"
           required
           value={confirmpassword}
-          onChange={(event) => setconfirmpassword(event.target.value)}
+          onChange={(event) => setConfirmpassword(event.target.value)}
           className="h-[45px] w-full rounded-full border border-white/80 bg-white/45 pl-14 pr-12 text-[13px] font-medium text-[#071d49] shadow-[0_3px_12px_rgba(31,38,135,0.07)] outline-none backdrop-blur-xl transition-all placeholder:text-[13px] placeholder:text-slate-500 focus:border-blue-400 focus:bg-white/75 focus:ring-2 focus:ring-blue-100"
         />
 
@@ -55,6 +58,7 @@ export default function PasswordInput() {
         </button>
       </div>
 
+      {/* Password Match */}
       {confirmpassword !== "" && password !== confirmpassword && (
         <p className="ml-5 text-xs text-red-500">Password does not match!</p>
       )}

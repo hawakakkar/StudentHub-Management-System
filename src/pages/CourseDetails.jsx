@@ -21,7 +21,7 @@ import {
 } from "react-icons/fa";
 
 // Shared dates for ALL courses
-const COURSE_START_DATE = "2027-01-01";
+const COURSE_START_DATE = "2026-01-01";
 const COURSE_END_DATE = "2027-03-01";
 
 const FINAL_EXAM_START_DATE = "2027-03-02";
@@ -91,6 +91,94 @@ const formatDate = (timestamp) =>
 
 const makeSearchLink = (text) =>
   `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+const getLessonResources = (lesson) => {
+  const title = lesson.toLowerCase();
+
+  const topics = [
+    {
+      keywords: ["algebra", "equation", "fundamental concepts"],
+      links: [
+        {
+          title: "Algebra – Khan Academy",
+          url: "https://www.khanacademy.org/math/algebra",
+        },
+        {
+          title: "Solving Equations – Khan Academy",
+          url: "https://www.khanacademy.org/math/algebra/solving-linear-equations-and-inequalities",
+        },
+      ],
+    },
+    {
+      keywords: ["geometry"],
+      links: [
+        {
+          title: "Geometry – Khan Academy",
+          url: "https://www.khanacademy.org/math/geometry",
+        },
+        {
+          title: "High School Geometry – Khan Academy",
+          url: "https://www.khanacademy.org/math/geometry/hs-geo-foundations",
+        },
+      ],
+    },
+    {
+      keywords: ["trigonometry"],
+      links: [
+        {
+          title: "Trigonometry – Khan Academy",
+          url: "https://www.khanacademy.org/math/trigonometry",
+        },
+        {
+          title: "Right Triangles and Trigonometry",
+          url: "https://www.khanacademy.org/math/trigonometry/trigonometry-right-triangles",
+        },
+      ],
+    },
+    {
+      keywords: ["statistics", "probability"],
+      links: [
+        {
+          title: "Statistics and Probability",
+          url: "https://www.khanacademy.org/math/statistics-probability",
+        },
+        {
+          title: "AP Statistics",
+          url: "https://www.khanacademy.org/math/ap-statistics",
+        },
+      ],
+    },
+    {
+      keywords: ["calculus"],
+      links: [
+        {
+          title: "Calculus – Khan Academy",
+          url: "https://www.khanacademy.org/math/calculus-1",
+        },
+        {
+          title: "AP Calculus",
+          url: "https://www.khanacademy.org/math/ap-calculus-ab",
+        },
+      ],
+    },
+  ];
+
+  const matchedTopic = topics.find((topic) =>
+    topic.keywords.some((keyword) => title.includes(keyword)),
+  );
+
+  return matchedTopic
+    ? matchedTopic.links
+    : [
+        {
+          title: `${lesson} – Tutorial`,
+          url: makeSearchLink(`${lesson} tutorial lesson`),
+        },
+        {
+          title: `${lesson} – Examples and Practice`,
+          url: makeSearchLink(`${lesson} examples and exercises`),
+        },
+      ];
+};
 
 export default function CourseDetails({ course, onBack }) {
   const courseId = getCourseId(course);
@@ -150,16 +238,7 @@ export default function CourseDetails({ course, onBack }) {
         duration: `${15 + lessonIndex * 5} min`,
         videoId: "",
         description: `${lesson} introduces important topics in ${course?.title || "this course"}. Study the main concepts, review the examples and practise what you have learned.`,
-        resources: [
-          {
-            title: `${lesson} - Learning Resources`,
-            url: makeSearchLink(`${course?.title} ${lesson} tutorial`),
-          },
-          {
-            title: `${lesson} - Practice Examples`,
-            url: makeSearchLink(`${course?.title} ${lesson} exercises`),
-          },
-        ],
+        resources: getLessonResources(lesson),
       })),
 
       duration: [
@@ -360,7 +439,11 @@ export default function CourseDetails({ course, onBack }) {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-[22px] border border-[#dce5ff] bg-white/80 p-5 shadow-sm">
         <div className="flex min-w-0 items-center gap-5">
           <div className="flex h-[95px] w-[95px] shrink-0 items-center justify-center rounded-2xl bg-[#0861e9] text-4xl text-white shadow-lg">
-            {course.icon || <FaBookOpen />}
+            {course.icon ? (
+              React.createElement(course.icon, { size: 36 })
+            ) : (
+              <FaBookOpen />
+            )}
           </div>
 
           <div>

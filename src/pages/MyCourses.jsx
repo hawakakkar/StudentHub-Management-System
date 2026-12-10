@@ -1,5 +1,10 @@
 import React, { useState } from "react";
-import CourseDetails from "./CourseDetails";
+import MathematicsDetails from "./MathematicsDetails";
+import PhysicsDetails from "./PhysicsDetails";
+import ComputerScienceDetails from "./ComputerScienceDetails";
+import EnglishLanguageDetails from "./EnglishLanguageDetails";
+import DataStructuresDetails from "./DataStructuresDetails";
+import MachineLearningDetails from "./MachineLearningDetails";
 import {
   BookOpen,
   CalendarDays,
@@ -291,10 +296,25 @@ function MyCoursesContent() {
     return matchesFilter && matchesSearch;
   });
 
-  // Open Course Details Page
+  // Open Separate Course Details Page
   if (selectedCourse) {
+    const courseDetailsComponents = {
+      Mathematics: MathematicsDetails,
+      Physics: PhysicsDetails,
+      "Computer Science": ComputerScienceDetails,
+      "English Language": EnglishLanguageDetails,
+      "Data Structures": DataStructuresDetails,
+      "Machine Learning": MachineLearningDetails,
+    };
+
+    const SelectedCourseDetails = courseDetailsComponents[selectedCourse.title];
+
+    if (!SelectedCourseDetails) {
+      return null;
+    }
+
     return (
-      <CourseDetails
+      <SelectedCourseDetails
         course={selectedCourse}
         onBack={() => setSelectedCourse(null)}
       />
@@ -329,7 +349,7 @@ function MyCoursesContent() {
   ];
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 sm:px-6 lg:px-8">
+    <div className="w-full min-w-0 p-3 space-y-2">
       {/* Page Heading */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -624,7 +644,7 @@ function MyCoursesContent() {
                 ))}
             </div>
 
-            <div className="mt-2 border-t border-[#edf0f7] pt-2 text-center">
+            <div className="mt-6 border-t border-[#edf0f7] pt-2 text-center">
               <button
                 type="button"
                 onClick={() => setShowAllInstructors((prev) => !prev)}
