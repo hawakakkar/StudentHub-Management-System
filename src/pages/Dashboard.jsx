@@ -1,3 +1,4 @@
+
 import Welcombanner from "../components/dashboard/welcombanner";
 import Library from "../components/dashboard/Library";
 import AIAssistant from "../components/dashboard/AIAssistant";
@@ -7,9 +8,12 @@ import dashboard from "../components/dashboard/dashboard";
 import SatsCards from "../components/dashboard/SatsCards";
 import RecentActivities from "../components/dashboard/RecentActivities";
 import Annoucements from "../components/dashboard/Annoucements";
+import Sidebar from "../components/dashboard/Sidebar";
 export default function Dashboard(){
     return(
+        
         <div className="p-3 space-y-2">
+            <Sidebar/>
             <Welcombanner/>
             <SatsCards/>
             <div className="flex flex-row gap-y-2">
@@ -24,5 +28,5 @@ export default function Dashboard(){
                     <Annoucements/>
                 </div>
         </div>
-    )
-}
+    )}
+

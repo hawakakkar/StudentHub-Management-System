@@ -2,7 +2,7 @@ import { FaBookOpen, FaTasks, FaCalendar, FaStar, FaArrowUp } from "react-icons/
 export default function SatsCards(){
     return(
         <>
-        <div className="flex flex-row justify-between ml-40">
+        <div className="flex flex-row justify-between ml-25">
         <div className=" bg-white w-66 h-26 shadow-md rounded-xl flex items-center">
         <div className="bg-[#082050] rounded-full w-14 h-14 flex justify-center items-center ml-8">
         <FaBookOpen size={30} className="text-white"/>

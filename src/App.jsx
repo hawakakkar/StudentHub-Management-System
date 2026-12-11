@@ -2,8 +2,9 @@ import { Routes, Route } from "react-router";
 import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
+import Dashboard from "./pages/Dashboard";
+import MyCourses from "./pages/MyCourses";
 import "./App.css";
-import Dashboard from "./pages/Dashboard"
 import Timetable from "./pages/Timetable";
 
 function App() {
@@ -14,12 +15,16 @@ function App() {
 
         <Route path="./pages/login" element={<Login />} />
         <Route path="/pages/SignUp" element={<SignUp />} />
-        <Route path="/dashboard" element={<Dashboard />}/>
+       
         <Route path="/Timetable" element={<Timetable />}/>
+
+    
         <Route
           path="*"
           element={<h1 className="non-found"> 404 - Page Not Found</h1>}
         />
+        <Route path="/pages/dashboard" element={<Dashboard />} />
+        <Route path="/pages/MyCourses" element={<MyCourses />} />
       </Routes>
     </>
   );

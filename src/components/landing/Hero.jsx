@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-
+import { Link } from "react-router-dom";
 import campus from "../../assets/Hero-images/campus.jpg";
 import library from "../../assets/Hero-images/library.jpg";
 import smartLearning from "../../assets/Hero-images/smartLearning.jpg";
@@ -115,18 +115,18 @@ export default function Hero() {
             with the power of modern technology and AI.
           </p>
 
-          {/* Buttons */}
+          {/* All Buttons */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <a
-              href="/signup"
+            <Link
+              to="./pages/Dashboard"
               className="inline-flex items-center gap-3 rounded-full bg-white px-7 py-4 text-sm font-bold text-[#082050] shadow-[0_0_25px_rgba(255,255,255,0.25)] transition duration-300 hover:-translate-y-1 hover:bg-blue-100"
             >
               Get Started
               <ArrowRight size={19} />
-            </a>
+            </Link>
 
             <a
-              href="#features"
+              href="#feature"
               className="group inline-flex items-center gap-3 text-sm font-semibold text-white"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/70 transition group-hover:bg-white group-hover:text-[#082050]">

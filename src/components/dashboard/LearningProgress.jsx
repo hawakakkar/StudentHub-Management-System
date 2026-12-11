@@ -6,7 +6,7 @@ export default function LearninProgress({Percentage=76}){
     const strockDashoffest = circuference -(Percentage / 100)* circuference;
     return(
         <>
-        <div className=" bg-white w-100 h-51 shadow-md flex flex-col ml-40 rounded-xl relative">
+        <div className=" bg-white w-100 h-51 shadow-md flex flex-col ml-25 rounded-xl relative">
                 <div className="ml-4 mt-2 flex flex-row ">
                 <TrendingUp size={20} className="text-[#082050] mr-2 mt-1"/>
                 <p className="text-[#082050] font-bold mr-4">My Learning Progress</p>
