@@ -37,3 +37,36 @@ a {
   animation: hexLight 5s ease-in-out infinite;
   filter: drop-shadow(0 0 0px #082050);
 }
+
+/* EduSphere - Custom Sidebar Scrollbar */
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.sidebar-scroll:hover {
+  scrollbar-color: #8fa5b3 transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 8px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 20px;
+}
+
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: #8fa5b3;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #5f7c8e;
+}

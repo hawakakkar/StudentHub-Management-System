@@ -1,22 +1,19 @@
 import { useNavigate } from "react-router-dom";
 import React, { useState, useEffect } from "react";
 import {
-  FaGraduationCap,
   FaUser,
-  FaChalkboardTeacher,
-  FaShieldAlt,
-  FaUsers,
-  FaBookOpen,
-  FaTrophy,
   FaEnvelope,
   FaLock,
   FaEye,
   FaEyeSlash,
   FaArrowRight,
   FaMicrosoft,
-  FaApple,
   FaSpinner,
-  FaHeart,
+  FaBookOpen,
+  FaChartLine,
+  FaTrophy,
+  FaSignInAlt,
+  FaUserPlus,
 } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import school from "../assets/login-images/school-bg.png";
@@ -43,8 +40,8 @@ const getRegisteredUsers = () => {
 
     const parsedUsers = JSON.parse(savedUsers);
 
-    // Supports an array of users or a single user object
     if (Array.isArray(parsedUsers)) return parsedUsers;
+
     if (parsedUsers && typeof parsedUsers === "object") {
       return [parsedUsers];
     }
@@ -60,7 +57,6 @@ const Login = () => {
   const navigate = useNavigate();
   const savedData = getSavedData();
 
-  const [role, setRole] = useState(savedData.role || "student");
   const [email, setEmail] = useState(savedData.email || "");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(savedData.rememberMe || false);
@@ -75,17 +71,16 @@ const Login = () => {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          role,
-          email,
+          email: rememberMe ? email : "",
           rememberMe,
         }),
       );
     } catch (err) {
       console.error("LocalStorage error:", err);
     }
-  }, [role, email, rememberMe]);
+  }, [email, rememberMe]);
 
-  // Login Handler
+  // Login Handler - Automatic Role Detection
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -95,39 +90,29 @@ const Login = () => {
     }
 
     setError("");
-
-    // Teacher dashboard is currently unavailable
-    if (role === "teacher") {
-      setError("Teacher Dashboard is currently unavailable.");
-      return;
-    }
-
     setIsLoading(true);
 
     setTimeout(() => {
       let authenticatedUser = null;
 
-      // Admin Login
-      if (role === "admin") {
-        if (
-          email.trim().toLowerCase() === ADMIN_ACCOUNT.email.toLowerCase() &&
-          password === ADMIN_ACCOUNT.password
-        ) {
+      const enteredEmail = email.trim().toLowerCase();
+
+      // Automatically Detect Admin
+      if (enteredEmail === ADMIN_ACCOUNT.email.toLowerCase()) {
+        if (password === ADMIN_ACCOUNT.password) {
           authenticatedUser = {
             name: ADMIN_ACCOUNT.fullName,
             email: ADMIN_ACCOUNT.email,
             role: "admin",
           };
         }
-      }
-
-      // Student Login
-      if (role === "student") {
+      } else {
+        // Student Login
         const registeredUsers = getRegisteredUsers();
 
         const student = registeredUsers.find((user) => {
           return (
-            user.email?.toLowerCase() === email.trim().toLowerCase() &&
+            user.email?.toLowerCase() === enteredEmail &&
             user.password === password &&
             (!user.role || user.role === "student")
           );
@@ -161,7 +146,6 @@ const Login = () => {
 
           localStorage.setItem("isLoggedIn", "true");
 
-          // Notify components in the same browser tab
           window.dispatchEvent(new Event("authChange"));
 
           alert(`Login Successful! Welcome ${authenticatedUser.name}.`);
@@ -176,7 +160,7 @@ const Login = () => {
           setError("Unable to save your login session. Please try again.");
         }
       } else {
-        if (role === "admin") {
+        if (enteredEmail === ADMIN_ACCOUNT.email.toLowerCase()) {
           setError("Invalid admin email or password.");
         } else {
           setError(
@@ -184,188 +168,156 @@ const Login = () => {
           );
         }
       }
-    }, 1000);
+    }, 700);
   };
 
   return (
-    <div
-      className="relative flex min-h-screen w-full flex-col overflow-hidden bg-cover bg-center bg-no-repeat font-sans"
-      style={{ backgroundImage: `url(${school})` }}
-    >
-      {/* Background Overlay */}
-      <div className="absolute inset-0 bg-blue-50/10 backdrop-blur-[1px]" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F3F2EE] px-4 py-8 font-sans sm:px-6 lg:px-10">
+      {/* Decorative Background */}
+      <div className="pointer-events-none absolute -left-40 top-[-180px] h-[520px] w-[520px] rounded-full border-[75px] border-[#DCE5E9]/70" />
+      <div className="pointer-events-none absolute -right-48 bottom-[-220px] h-[620px] w-[620px] rounded-full border-[90px] border-[#E3C39D]/20" />
+      <div className="pointer-events-none absolute right-[12%] top-[-230px] h-[480px] w-[480px] rounded-full bg-[#DCE8EC]/35 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-180px] left-[20%] h-[380px] w-[380px] rounded-full bg-[#E3C39D]/15 blur-3xl" />
 
-      {/* Main Content */}
-      <main className="relative z-10 flex w-full flex-1">
+      {/* Main Login Card */}
+      <main className="relative z-10 grid w-full max-w-[1070px] grid-cols-1 overflow-hidden rounded-[26px] border border-white/90 bg-white shadow-[0_18px_55px_rgba(7,23,57,0.12)] lg:min-h-[650px] lg:grid-cols-2">
         {/* LEFT SIDE */}
-        <section className="hidden w-[58%] flex-col justify-between px-10 py-9 text-slate-900 lg:flex xl:w-[59%] xl:px-16 xl:py-10">
+        <section
+          className="relative flex min-h-[540px] flex-col overflow-hidden px-6 py-7 sm:px-10 sm:py-8 lg:min-h-[650px] lg:px-10 xl:px-12"
+          style={{
+            backgroundImage: `linear-gradient(180deg, rgba(238,244,246,0.93) 0%, rgba(238,244,246,0.84) 48%, rgba(238,244,246,0.08) 100%), url(${school})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
+          }}
+        >
+          {/* Decorative Shapes */}
+          <div className="pointer-events-none absolute -right-24 -top-32 h-[330px] w-[330px] rounded-full border-[60px] border-[#C9D9E1]/35" />
+          <div className="pointer-events-none absolute -right-10 -top-20 h-[230px] w-[230px] rounded-full border-[32px] border-white/35" />
+
           {/* Logo */}
-          <div className="ml-9 mt-15 flex items-center gap-3">
+          <div className="relative z-10 flex items-center gap-2.5">
             <img
               src={logo}
-              alt="Logo"
-              className="h-[90px] w-[90px] object-contain"
+              alt="EduSphere Logo"
+              className="h-[58px] w-[58px] object-contain sm:h-[68px] sm:w-[68px]"
             />
 
             <div>
-              <h1 className="text-[20px] font-extrabold tracking-tight text-[#071d49]">
-                EduSphere
+              <h1 className="font-serif text-[23px] font-bold tracking-tight text-[#071739] sm:text-[26px]">
+                Edu<span className="text-[#A68868]">Sphere</span>
               </h1>
-
-              <p className="text-[14px] font-medium text-slate-600">
-                Smart Education Platform
+              <p className="mt-0.5 text-[11px] font-medium tracking-wide text-[#667784] sm:text-[12px]">
+                Learn · Grow · Achieve
               </p>
             </div>
           </div>
 
           {/* Welcome Content */}
-          <div className="ml-12 mt-8 max-w-1xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/55 px-3 py-1 text-[12px] font-bold text-blue-800 shadow-[0_4px_15px_rgba(31,38,135,0.10)] backdrop-blur-xl">
-              <FaGraduationCap className="text-[17px] text-[#0953CB]" />
+          <div className="relative z-10 mt-9 sm:mt-11">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/65 px-3.5 py-1.5 text-[11px] font-bold text-[#486382] shadow-sm backdrop-blur-md">
+              <FaSignInAlt className="text-[15px] text-[#A68868]" />
               Welcome Back!
             </span>
 
-            <h2 className="mb-4 mt-3 text-[40px] font-bold leading-[1.08] tracking-tight text-[#071d49] xl:text-[56px]">
-              Smart Education
+            <h2 className="font-serif text-[38px] font-bold leading-[1.1] tracking-tight text-[#071739] sm:text-[46px]">
+              Welcome
               <br />
-              <span className="text-[#0953CB]">Brighter Future</span>
+              <span className="text-[#486382]">Back!</span>
             </h2>
 
-            <p className="max-w-xl text-[15px] font-medium leading-[1.8] text-[#203d6c] xl:text-[16px]">
-              Continue your learning journey with Your Name, the smart platform
-              for students, teachers and schools.
+            <p className="mt-4 max-w-[390px] text-[14px] font-medium leading-[1.75] text-[#405568] sm:text-[15px]">
+              Continue your learning journey with EduSphere. Your future is
+              brighter with us.
             </p>
           </div>
 
-          {/* Statistics Cards */}
-          <div className="ml-10 mt-5 mb-50 flex items-center  gap-8">
-            {/*Students*/}
-            <div className="h-[120px] w-[155px] shrink-0  rounded-[22px] border border-white/75 bg-white/45 p-4 text-center shadow-[0_5px_20px_rgba(31,38,135,0.10)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:bg-white/65">
-              <FaUsers className="mx-auto mb-2 text-[25px] text-[#082050]" />
-
-              <h3 className="text-[20px] font-bold text-[#082050]">10K+</h3>
-
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Happy Students
-              </p>
+          {/* Benefits */}
+          <div className="relative z-10 mt-6 flex flex-col gap-2.5 sm:mt-7">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-[39px] w-[39px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#345A70] shadow-sm">
+                <FaBookOpen size={17} />
+              </div>
+              <span className="text-[13px] font-semibold text-[#405568] sm:text-[14px]">
+                Access quality courses
+              </span>
             </div>
 
-            <div className="  h-[120px] w-[155px] shrink-0 rounded-[22px] border border-white/75 bg-white/45 p-4 text-center shadow-[0_5px_20px_rgba(31,38,135,0.10)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:bg-white/65">
-              <FaBookOpen className="mx-auto mb-2 text-[25px] text-[#082050]" />
-
-              <h3 className="text-[20px] font-bold text-[#082050]">2K+</h3>
-
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Teachers
-              </p>
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-[39px] w-[39px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#345A70] shadow-sm">
+                <FaChartLine size={17} />
+              </div>
+              <span className="text-[13px] font-semibold text-[#405568] sm:text-[14px]">
+                Track your progress
+              </span>
             </div>
 
-            <div className="h-[120px] w-[155px] shrink-0 rounded-[22px] border border-white/75 bg-white/45 p-4 text-center shadow-[0_5px_20px_rgba(31,38,135,0.10)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:bg-white/65">
-              <FaTrophy className="mx-auto mb-2 text-[25px] text-[#082050]" />
-
-              <h3 className="text-[20px] font-bold text-[#082050]">1.5K+</h3>
-
-              <p className="mt-1 text-xs font-medium text-slate-600">Courses</p>
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-[39px] w-[39px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#A68868] shadow-sm">
+                <FaTrophy size={17} />
+              </div>
+              <span className="text-[13px] font-semibold text-[#405568] sm:text-[14px]">
+                Achieve your goals
+              </span>
             </div>
           </div>
-          <div>
+
+          {/* Back Home */}
+          <div className="relative z-10 mt-auto pt-6">
             <button
               type="button"
               onClick={() => navigate("/")}
-              className={`h-[40px] w-[170px] shrink-0 flex flex-1 items-center ml-7  justify-center gap-1 rounded-full border border-white/70 bg-white/60 px-6 py-4 text-[10px] font-semibold transition-all duration-300 sm:text-[10px]`}
+              className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/75 px-4 py-2 text-[11px] font-bold text-[#344F65] shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-white"
             >
-              Back to home
-              <FaArrowRight className="mt-1 mx-auto items-center text-[15px] text-[#082050]" />
+              Back to Home
+              <FaArrowRight className="text-[11px]" />
             </button>
           </div>
         </section>
 
         {/* RIGHT SIDE - LOGIN */}
-        <section className="flex flex-1 items-center justify-center px-4 py-7 sm:px-8 lg:w-[42%] lg:flex-none lg:justify-start lg:py-8 lg:pl-5 lg:pr-8 xl:pl-10">
-          <div className="w-full mt-25 max-h-[650px] max-w-[480px] rounded-[30px] border border-white/75 bg-white/45 p-6 shadow-[0_8px_35px_rgba(31,38,135,0.16)] backdrop-blur-2xl transition-all duration-300 sm:p-7 lg:ml-3 xl:ml-5 xl:p-8">
-            {/* Login Header */}
-            <div className="mb-8 mt-1 flex flex-col items-center text-center">
-              {/* Logo */}
-              <img
-                src={logo}
-                alt="Logo"
-                className="mb-2  h-[75px] w-[85px] object-contain"
-              />
+        <section className="flex items-center justify-center bg-[#FFFEFC] px-5 py-7 sm:px-8 lg:px-9 xl:px-12">
+          <div className="w-full max-w-[440px]">
+            {/* Login / Sign Up Tabs */}
+            <div className="mb-7 flex rounded-full bg-[#F5F4F0] p-1.5">
+              <div className="flex flex-1 items-center justify-center gap-2.5 rounded-full bg-[#DCE8EC] px-3 py-2.5 text-[13px] font-bold text-[#071739] shadow-sm">
+                <FaSignInAlt className="text-[14px]" />
+                Login
+              </div>
 
-              {/* Title */}
-              <h2 className="text-[14px] font-bold  tracking-tight text-[#071d49] sm:text-[22px]">
+              <button
+                type="button"
+                onClick={() => navigate("/pages/signup")}
+                className="flex flex-1 items-center justify-center gap-2.5 rounded-full px-3 py-2.5 text-[13px] font-semibold text-[#737D85] transition-all hover:bg-white/70 hover:text-[#071739]"
+              >
+                <FaUserPlus className="text-[14px]" />
+                Sign Up
+              </button>
+            </div>
+
+            {/* Login Heading */}
+            <div className="mb-5">
+              <h2 className="font-serif text-[26px] font-bold tracking-tight text-[#071739] sm:text-[29px]">
                 Login to Your Account
               </h2>
 
-              {/* Subtitle */}
-              <p className="mt-1 text-[11px] font-medium text-slate-600 sm:text-[12px]">
-                Access your account to continue
+              <p className="mt-1.5 text-[12px] font-medium text-[#78838B] sm:text-[13px]">
+                Enter your credentials to access your account
               </p>
-            </div>
-
-            {/* Role Selection */}
-            <div className="mb-6 flex item-center gap-1 ">
-              <button
-                type="button"
-                onClick={() => {
-                  setRole("student");
-                  setError("");
-                }}
-                className={` h-[40px] w-[100px] shrink-0 flex flex-1 items-center justify-center gap-2 rounded-full border border-white/70 px-2 py-3 text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
-                  role === "student"
-                    ? "border-[#071d49] bg-[#071d49] text-white shadow-[0_5px_15px_rgba(7,29,73,0.25)]"
-                    : "bg-white/40 text-[#071d49] shadow-sm backdrop-blur-xl hover:bg-white/70"
-                }`}
-              >
-                <FaUser className="text-[15px]" />
-                Student
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setRole("teacher");
-                  setError("");
-                }}
-                className={`h-[40px] w-[100px] shrink-0 flex flex-1 items-center justify-center gap-2 rounded-full border border-white/70 px-2 py-3 text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
-                  role === "teacher"
-                    ? "border-[#071d49] bg-[#071d49] text-white shadow-[0_5px_15px_rgba(7,29,73,0.25)]"
-                    : "bg-white/40 text-[#071d49] shadow-sm backdrop-blur-xl hover:bg-white/70"
-                }`}
-              >
-                <FaChalkboardTeacher className="text-[15px]" />
-                Teacher
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setRole("admin");
-                  setError("");
-                }}
-                className={`h-[40px] w-[100px] shrink-0 flex flex-1 items-center justify-center gap-2 rounded-full border border-white/70 px-2 py-3 text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
-                  role === "admin"
-                    ? "border-[#071d49] bg-[#071d49] text-white shadow-[0_5px_15px_rgba(7,29,73,0.25)]"
-                    : "bg-white/40 text-[#071d49] shadow-sm backdrop-blur-xl hover:bg-white/70"
-                }`}
-              >
-                <FaShieldAlt className="text-[15px]" />
-                Admin
-              </button>
             </div>
 
             {/* Error Message */}
             {error && (
-              <div className="mb-4 rounded-xl border border-red-300 bg-red-50/80 px-4 py-3 text-center text-[13px] font-semibold text-red-600 backdrop-blur-lg">
+              <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-center text-[11px] font-semibold text-red-600">
                 {error}
               </div>
             )}
 
             {/* Login Form */}
-            <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+            <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>
               {/* Email */}
               <div className="relative">
-                <FaEnvelope className="absolute left-5 top-1/2  -translate-y-1/2 text-[15px] text-slate-600" />
+                <FaEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-[#84909A]" />
 
                 <input
                   type="email"
@@ -373,13 +325,13 @@ const Login = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-[45px] w-full rounded-full border placeholder:text-[14px] border-white/80 bg-white/45 pl-14 pr-6 text-[10px] font-medium text-[#071d49] shadow-[0_3px_12px_rgba(31,38,135,0.07)] outline-none backdrop-blur-xl transition-all placeholder:text-slate-500 focus:border-blue-400 focus:bg-white/75 focus:ring-2 focus:ring-blue-100"
+                  className="h-[49px] w-full rounded-[15px] border border-[#E2E3E0] bg-white px-4 pl-12 text-[13px] font-medium text-[#071739] outline-none transition-all placeholder:text-[#A0A6AA] focus:border-[#8099AA] focus:ring-4 focus:ring-[#DCE8EC]/60"
                 />
               </div>
 
               {/* Password */}
               <div className="relative">
-                <FaLock className="absolute left-5 top-1/2 -translate-y-1/2 text-[17px] text-slate-600" />
+                <FaLock className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-[#84909A]" />
 
                 <input
                   type={showPassword ? "text" : "password"}
@@ -387,13 +339,13 @@ const Login = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-[45px] w-full rounded-full border placeholder:text-[14px] border-white/80 bg-white/45 pl-14 pr-12 text-[13px] font-medium text-[#071d49] shadow-[0_3px_12px_rgba(31,38,135,0.07)] outline-none backdrop-blur-xl transition-all placeholder:text-slate-500 focus:border-blue-400 focus:bg-white/75 focus:ring-2 focus:ring-blue-100"
+                  className="h-[49px] w-full rounded-[15px] border border-[#E2E3E0] bg-white px-4 pl-12 pr-12 text-[13px] font-medium text-[#071739] outline-none transition-all placeholder:text-[#A0A6AA] focus:border-[#8099AA] focus:ring-4 focus:ring-[#DCE8EC]/60"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-[17px] text-slate-600 transition-colors hover:text-[#071d49]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[16px] text-[#84909A] transition-colors hover:text-[#486382]"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <FaEyeSlash /> : <FaEye />}
@@ -401,136 +353,90 @@ const Login = () => {
               </div>
 
               {/* Remember Me & Forgot Password */}
-              <div className="mt-1 flex items-center justify-between gap-2 px-2">
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-[#082050]">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-[#526575] sm:text-[12px]">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-[18px] w-[18px] cursor-pointer rounded border-slate-300 accent-[#082050]"
+                    className="h-[15px] w-[15px] cursor-pointer accent-[#486382]"
                   />
-                  Remember Me
+                  Remember me
                 </label>
 
-                <a
-                  href="/forgot-password"
-                  className="text-[12px] font-bold text-[#082050] transition-colors hover:text-[#0953CB] hover:underline sm:text-[13px]"
+                <button
+                  type="button"
+                  onClick={() => navigate("/forgot-password")}
+                  className="text-[11px] font-bold text-[#A68868] transition-colors hover:text-[#806344] hover:underline sm:text-[12px]"
                 >
-                  Forgot Password?
-                </a>
+                  Forgot password?
+                </button>
               </div>
 
               {/* Sign In */}
               <button
                 type="submit"
                 disabled={isLoading}
-                className="mt-2 flex h-[45px] w-full items-center justify-center gap-4 rounded-full bg-[#082050] text-[14px] font-semibold text-white shadow-[0_5px_18px_rgba(7,29,73,0.20)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0953CB] hover:shadow-xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                className="mt-1 flex h-[49px] w-full items-center justify-center gap-3 rounded-full bg-[#345A70] text-[13px] font-bold text-white shadow-[0_6px_18px_rgba(52,90,112,0.20)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#263F52] hover:shadow-lg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isLoading ? (
                   <>
-                    <FaSpinner className="animate-spin text-[17px]" />
+                    <FaSpinner className="animate-spin text-[15px]" />
                     Signing in...
                   </>
                 ) : (
                   <>
-                    <FaArrowRight className="text-[18px]" />
-                    Sign In
+                    Login
+                    <span className="flex h-[24px] w-[24px] items-center justify-center rounded-full bg-white text-[#345A70]">
+                      <FaArrowRight className="text-[11px]" />
+                    </span>
                   </>
                 )}
               </button>
             </form>
 
             {/* Divider */}
-            <div className="my-6 flex items-center gap-3">
-              <div className="mb-10 h-px flex-1 bg-slate-400/40" />
-
-              <span className="mb-12 whitespace-nowrap text-[13px] font-medium text-slate-600">
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-[#E4E4E0]" />
+              <span className="whitespace-nowrap text-[11px] font-medium text-[#899198]">
                 or continue with
               </span>
-
-              <div className="mb-10 h-px flex-1 bg-slate-400/40" />
+              <div className="h-px flex-1 bg-[#E4E4E0]" />
             </div>
 
-            {/* Social Login */}
-            <div className="flex items-center gap-2 top-1/2 -translate-y-3/2">
+            {/* Social Buttons */}
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                className="h-[34px] w-[85px] shrink-0 flex flex-1 items-center justify-center gap-1 rounded-full border border-white/80 bg-white/45 px-1 py-1 text-[10px] font-semibold text-[#071d49] shadow-sm backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:bg-white/75"
+                className="flex h-[43px] items-center justify-center gap-2.5 rounded-full border border-[#E5E5E1] bg-white text-[11px] font-semibold text-[#526575] transition-all hover:-translate-y-0.5 hover:bg-[#F7F8F7]"
               >
-                <FcGoogle size={13} />
+                <FcGoogle size={17} />
                 Google
               </button>
 
               <button
                 type="button"
-                className="h-[34px] w-[85px] shrink-0 flex flex-1 items-center justify-center gap-1 rounded-full border border-white/80 bg-white/45 px-1 py-1 text-[10px] font-semibold text-[#071d49] shadow-sm backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:bg-white/75"
+                className="flex h-[43px] items-center justify-center gap-2.5 rounded-full border border-[#E5E5E1] bg-white text-[11px] font-semibold text-[#526575] transition-all hover:-translate-y-0.5 hover:bg-[#F7F8F7]"
               >
-                <FaMicrosoft size={15} color="#00a4ef" />
+                <FaMicrosoft size={17} className="text-[#00A4EF]" />
                 Microsoft
-              </button>
-
-              <button
-                type="button"
-                className="h-[34px] w-[85px] shrink-0 flex flex-1 items-center justify-center gap-1 rounded-full border border-white/80 bg-white/45 px-1 py-1 text-[10px] font-semibold text-[#071d49] shadow-sm backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:bg-white/75"
-              >
-                <FaApple size={16} />
-                Apple
               </button>
             </div>
 
-            {/* Sign Up */}
-            <p className=" -translate-y-3/2 text-center text-[13px] font-medium text-slate-700">
-              Don't have an account?
-              <a
-                href="/pages/signup"
-                className="ml-2 font-extrabold text-[#082050] transition-colors hover:text-[#0953CB] hover:underline"
+            {/* Sign Up Link */}
+            <p className="mt-5 text-center text-[11px] font-medium text-[#78838B] sm:text-[12px]">
+              Don’t have an account?
+              <button
+                type="button"
+                onClick={() => navigate("/pages/signup")}
+                className="ml-2 font-extrabold text-[#A68868] transition-colors hover:text-[#806344] hover:underline"
               >
                 Sign Up
-              </a>
+              </button>
             </p>
           </div>
         </section>
       </main>
-
-      {/* FOOTER */}
-      <footer className="relative z-10 flex flex-col items-center justify-between gap-4 border-t border-white/80 bg-white/55 px-6 py-4 shadow-[0_-5px_25px_rgba(15,35,90,0.08)] backdrop-blur-2xl md:flex-row md:px-10 lg:px-14">
-        {/* Security */}
-        <div className="flex items-center gap-3">
-          <FaShieldAlt className="text-[27px] text-[#071d49]" />
-
-          <div>
-            <h4 className="text-[13px] font-extrabold text-[#071d49]">
-              Secure & Reliable
-            </h4>
-
-            <p className="text-[11px] text-slate-600">
-              Your data is always safe with us.
-            </p>
-          </div>
-        </div>
-
-        {/* Powered By */}
-        <div className="hidden items-center gap-3 border-l border-slate-400/50 pl-8 md:flex">
-          <FaHeart className="text-[27px] text-[#071d49]" />
-
-          <div>
-            <h4 className="text-[13px] font-extrabold text-[#071d49]">
-              Powered by EduSphere
-            </h4>
-
-            <p className="text-[11px] text-slate-600">
-              Your future is bright with us.
-            </p>
-          </div>
-        </div>
-
-        {/* Copyright */}
-        <div className="text-center">
-          <p className="text-[11px] font-medium text-slate-600">
-            ©️ 2025 Your Name. All rights reserved.
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };

@@ -10,11 +10,16 @@ const AdminLayout = ({ children }) => {
       <AdminSidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
       <main
-        className={`min-h-screen border-l border-[#cbd5e1] transition-all duration-500 ${
-          isSidebarOpen ? "ml-[240px]" : "ml-[115px]"
+        className={`min-h-screen border-l border-[#CFDDE5] transition-all duration-500 ${
+          isSidebarOpen ? "ml-[260px]" : "ml-[90px]"
         }`}
       >
         <AdminHeader />
+
+        {/* Horizontal Line */}
+        <div className="h-[1px] w-full bg-[#CFDDE5] mt-2" />
+
+        {/* Welcome Section */}
 
         <div className="p-5">{children}</div>
       </main>
