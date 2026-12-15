@@ -8,6 +8,8 @@ import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import SystemAnalytics from "./pages/admin/SystemAnalytics";
 import ActivityOverview from "./pages/admin/ActivityOverview";
+import DepartmentsPrograms from "./pages/admin/DepartmentsPrograms";
+import AcademicYearsSemesters from "./pages/admin/AcademicYearsSemesters";
 
 import MyCourses from "./pages/MyCourses";
 import Grades from "./pages/Grades";
@@ -46,6 +48,22 @@ function App() {
       />
       <Route path="/pages/admin/analytics" element={<SystemAnalytics />} />
       <Route path="/pages/admin/activity" element={<ActivityOverview />} />
+      <Route
+        path="/pages/admin/departments-programs"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <DepartmentsPrograms />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/academic-years"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AcademicYearsSemesters />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/pages/admin/users" element={<AllUsers />} />
 
       {/* Student Pages */}
