@@ -49,7 +49,7 @@ export default function Navbar() {
         <div className="flex h-[76px] items-center gap-10 rounded-full border border-white/40 bg-white/15 px-5 py-1 shadow-lg shadow-blue-950/10 backdrop-blur-xl">
           <a
             href="#home"
-            className="logo flex shrink-0 items-center gap-3 text-[#082050]"
+            className="logo flex shrink-0 items-center gap-3 text-[#263F52]"
           >
             <img
               src="/logo-images/logo.png"
@@ -59,7 +59,7 @@ export default function Navbar() {
 
             <div className="leading-tight">
               <h2 className="text-l font-extrabold tracking-tight">
-                EduSphere
+                StudentHub
               </h2>
               <p className="mt-1 text-[10px] font-semibold text-[#082050]/75">
                 Smart Education Platform

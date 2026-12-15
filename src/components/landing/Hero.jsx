@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Heart,
   GraduationCap,
   Users,
   BookOpen,
@@ -96,7 +95,7 @@ export default function Hero() {
       <div className="mx-auto grid max-w-[1450px] items-center gap-8 px-5 pb-36 pt-16 md:px-8 lg:min-h-[700px] lg:grid-cols-[0.85fr_1.35fr] lg:gap-3 lg:pt-10">
         {/* LEFT CONTENT */}
         <div className="relative z-20 max-w-[560px]">
-          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-blue-300/30 bg-[#082050]/90 px-4 py-2 text-sm font-semibold text-blue-50 shadow-lg backdrop-blur-md">
+          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-blue-300/30 bg-[#5f839b] px-4 py-2 text-sm font-semibold text-blue-50 shadow-lg backdrop-blur-md">
             <span className="text-xl">
               <Stars size={19} />
             </span>
@@ -105,7 +104,7 @@ export default function Hero() {
 
           <h1 className="text-4xl font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-[62px]">
             Smart Student
-            <span className="block bg-gradient-to-r from-[#082050]/70 via-[#0953CB] to-white bg-clip-text text-transparent">
+            <span className="block bg-gradient-to-r from-[#2d526f] via-[#263F52] to-white bg-clip-text text-transparent">
               Management System
             </span>
           </h1>
@@ -282,40 +281,6 @@ export default function Hero() {
               <ChevronRight size={25} />
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* STATISTICS BAR */}
-      <div className="absolute bottom-5 left-0 right-0 z-30 mx-auto w-[94%] max-w-[1450px]">
-        <div className="grid grid-cols-2 divide-x divide-white/20 overflow-hidden rounded-full border border-white/40 bg-[#082050]/65 px-2 py-3 shadow-[0_0_30px_rgba(9,83,203,0.3)] backdrop-blur-xl md:grid-cols-4 md:px-5">
-          {statistics.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <div
-                key={item.label}
-                className={`flex items-center justify-center gap-3 py-2 ${
-                  index > 1 ? "border-t border-white/20 md:border-t-0" : ""
-                }`}
-              >
-                <Icon
-                  size={34}
-                  strokeWidth={2.2}
-                  className="shrink-0 text-white sm:h-10 sm:w-10"
-                />
-
-                <div>
-                  <h3 className="text-xl font-black text-white sm:text-2xl">
-                    {item.number}
-                  </h3>
-
-                  <p className="text-[10px] text-blue-50 sm:text-sm">
-                    {item.label}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
     </section>

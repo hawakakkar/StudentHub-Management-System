@@ -57,12 +57,12 @@ const menuItems = [
       },
       {
         name: "System Analytics",
-        path: "/pages/admin/system-analytics",
+        path: "/pages/admin/analytics",
         icon: ChartNoAxesCombined,
       },
       {
         name: "Activity Overview",
-        path: "/pages/admin/activity-overview",
+        path: "/pages/admin/activity",
         icon: Activity,
       },
     ],
@@ -129,7 +129,7 @@ const menuItems = [
         icon: BookMarked,
       },
       {
-        name: "Course Enrollment",
+        name: "Course Enrollment Request",
         path: "/pages/admin/course-enrollment",
         icon: ClipboardList,
       },

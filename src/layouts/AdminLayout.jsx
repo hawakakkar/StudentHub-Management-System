@@ -6,23 +6,117 @@ const AdminLayout = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <div className="relative min-h-screen">
-      <AdminSidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+    <div className="relative min-h-screen overflow-hidden bg-[#F3F8FC]">
+      {/* General Dashboard Background */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <svg
+          className="h-full w-full"
+          viewBox="0 0 1440 1000"
+          preserveAspectRatio="xMidYMid slice"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="topWave" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#D5E6F3" />
+              <stop offset="100%" stopColor="#B8D1E4" />
+            </linearGradient>
 
-      <main
-        className={`min-h-screen border-l border-[#CFDDE5] transition-all duration-500 ${
-          isSidebarOpen ? "ml-[260px]" : "ml-[90px]"
-        }`}
-      >
-        <AdminHeader />
+            <linearGradient id="bottomWave" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#D6E8F4" />
+              <stop offset="100%" stopColor="#B8D3E7" />
+            </linearGradient>
 
-        {/* Horizontal Line */}
-        <div className="h-[1px] w-full bg-[#CFDDE5] mt-2" />
+            <linearGradient id="sideWave" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#DCEAF5" />
+              <stop offset="100%" stopColor="#EDF5FA" />
+            </linearGradient>
+          </defs>
 
-        {/* Welcome Section */}
+          {/* Base */}
+          <rect width="1440" height="1000" fill="#F3F8FC" />
 
-        <div className="p-5">{children}</div>
-      </main>
+          {/* Top Right Waves */}
+          <path
+            d="M760 0 H1440 V280 C1260 235 1130 180 1030 95 C970 45 930 15 900 0 Z"
+            fill="url(#topWave)"
+            opacity="0.8"
+          />
+
+          <path
+            d="M950 0 C1070 150 1200 190 1440 215 V390 C1260 300 1150 235 1070 150 C1015 95 980 45 950 0Z"
+            fill="#C5DCEC"
+            opacity="0.45"
+          />
+
+          <path
+            d="M625 -10 C790 90 850 205 1040 245 C1180 275 1320 220 1440 300"
+            fill="none"
+            stroke="#AFCBDD"
+            strokeWidth="2"
+          />
+
+          <path
+            d="M1160 -20 C1220 100 1320 150 1460 165"
+            fill="none"
+            stroke="#E9D6BD"
+            strokeWidth="2"
+          />
+
+          {/* Left Soft Shape */}
+          <path
+            d="M-100 120 C80 100 180 210 200 350 C225 490 110 600 -30 620 Z"
+            fill="url(#sideWave)"
+            opacity="0.8"
+          />
+
+          {/* Bottom Waves */}
+          <path
+            d="M-50 800 C200 690 340 800 520 870 C760 965 950 950 1120 790 C1250 670 1340 600 1490 620 V1050 H-50 Z"
+            fill="url(#bottomWave)"
+            opacity="0.65"
+          />
+
+          <path
+            d="M-50 850 C160 730 320 835 500 915 C740 1020 980 1010 1170 860 C1300 760 1380 700 1490 720"
+            fill="none"
+            stroke="#A9C8DD"
+            strokeWidth="3"
+          />
+
+          <path
+            d="M-50 750 C180 760 300 900 500 960 C760 1050 1010 1000 1230 900 C1330 855 1400 825 1490 820"
+            fill="none"
+            stroke="#E3D0B8"
+            strokeWidth="2.5"
+          />
+
+          <path
+            d="M-50 900 C150 810 290 880 470 950 C700 1040 950 1040 1150 920 C1300 830 1390 790 1490 780"
+            fill="none"
+            stroke="#C5DCEB"
+            strokeWidth="18"
+            opacity="0.25"
+          />
+        </svg>
+      </div>
+
+      <div className="relative z-10">
+        <AdminSidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+
+        <main
+          className={`min-h-screen border-l border-[#CFDDE5] transition-all duration-500 ${
+            isSidebarOpen ? "ml-[260px]" : "ml-[90px]"
+          }`}
+        >
+          <AdminHeader />
+
+          {/* Horizontal Line */}
+          <div className="h-[1px] w-full bg-[#CFDDE5] mt-2" />
+
+          {/* Welcome Section */}
+          <div className="p-5">{children}</div>
+        </main>
+      </div>
     </div>
   );
 };

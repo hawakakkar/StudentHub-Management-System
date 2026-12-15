@@ -16,12 +16,16 @@ import {
   FaUserPlus,
 } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import school from "../assets/login-images/school-bg.png";
+import image from "../assets/login-images/login-img.jpg";
 import logo from "/logo-images/logo.png";
 import { ADMIN_ACCOUNT } from "../config/adminConfig";
 
 const STORAGE_KEY = "smartEducationLogin";
-const USERS_STORAGE_KEY = "smartEducationStudents";
+
+const STUDENTS_KEY = "smartEducationStudents";
+const TEACHERS_KEY = "smartEducationTeachers";
+const ADMINS_KEY = "smartEducationAdmins";
+const SINGLE_ADMIN_KEY = "smartEducationAdmin";
 
 const getSavedData = () => {
   try {
@@ -32,25 +36,66 @@ const getSavedData = () => {
   }
 };
 
-// Get registered student accounts
-const getRegisteredUsers = () => {
+// Read users from LocalStorage safely
+const readUsers = (key) => {
   try {
-    const savedUsers = localStorage.getItem(USERS_STORAGE_KEY);
-    if (!savedUsers) return [];
+    const saved = localStorage.getItem(key);
+    if (!saved) return [];
 
-    const parsedUsers = JSON.parse(savedUsers);
+    const parsed = JSON.parse(saved);
 
-    if (Array.isArray(parsedUsers)) return parsedUsers;
+    if (Array.isArray(parsed)) return parsed;
 
-    if (parsedUsers && typeof parsedUsers === "object") {
-      return [parsedUsers];
+    if (parsed && typeof parsed === "object") {
+      return [parsed];
     }
 
     return [];
   } catch (err) {
-    console.error("Users storage error:", err);
+    console.error(`Storage error (${key}):`, err);
     return [];
   }
+};
+
+// Get all registered users from all roles
+const getAllRegisteredUsers = () => {
+  const students = readUsers(STUDENTS_KEY).map((user) => ({
+    ...user,
+    role: "student",
+  }));
+
+  const teachers = readUsers(TEACHERS_KEY).map((user) => ({
+    ...user,
+    role: "teacher",
+  }));
+
+  const admins = readUsers(ADMINS_KEY).map((user) => ({
+    ...user,
+    role: "admin",
+  }));
+
+  const singleAdmin = readUsers(SINGLE_ADMIN_KEY).map((user) => ({
+    ...user,
+    role: "admin",
+  }));
+
+  // Combine all accounts
+  const allUsers = [...students, ...teachers, ...admins, ...singleAdmin];
+
+  // Avoid duplicate accounts
+  const uniqueUsers = [];
+  const seen = new Set();
+
+  allUsers.forEach((user) => {
+    const userEmail = user.email?.trim().toLowerCase();
+
+    if (!userEmail || seen.has(userEmail)) return;
+
+    seen.add(userEmail);
+    uniqueUsers.push(user);
+  });
+
+  return uniqueUsers;
 };
 
 const Login = () => {
@@ -97,33 +142,39 @@ const Login = () => {
 
       const enteredEmail = email.trim().toLowerCase();
 
-      // Automatically Detect Admin
-      if (enteredEmail === ADMIN_ACCOUNT.email.toLowerCase()) {
-        if (password === ADMIN_ACCOUNT.password) {
-          authenticatedUser = {
-            name: ADMIN_ACCOUNT.fullName,
-            email: ADMIN_ACCOUNT.email,
-            role: "admin",
-          };
-        }
+      // Check the default admin account
+      if (
+        enteredEmail === ADMIN_ACCOUNT.email.trim().toLowerCase() &&
+        password === ADMIN_ACCOUNT.password
+      ) {
+        authenticatedUser = {
+          name: ADMIN_ACCOUNT.fullName,
+          email: ADMIN_ACCOUNT.email,
+          role: "admin",
+        };
       } else {
-        // Student Login
-        const registeredUsers = getRegisteredUsers();
+        // Check students, teachers and admins
+        const registeredUsers = getAllRegisteredUsers();
 
-        const student = registeredUsers.find((user) => {
+        const matchedUser = registeredUsers.find((user) => {
           return (
-            user.email?.toLowerCase() === enteredEmail &&
-            user.password === password &&
-            (!user.role || user.role === "student")
+            user.email?.trim().toLowerCase() === enteredEmail &&
+            user.password === password
           );
         });
 
-        if (student) {
+        if (matchedUser) {
+          const userRole = (matchedUser.role || "student").toLowerCase();
+
           authenticatedUser = {
+            ...matchedUser,
             name:
-              student.fullname || student.fullName || student.name || "Student",
-            email: student.email,
-            role: "student",
+              matchedUser.fullname ||
+              matchedUser.fullName ||
+              matchedUser.name ||
+              "User",
+            email: matchedUser.email,
+            role: userRole,
           };
         }
       }
@@ -150,8 +201,11 @@ const Login = () => {
 
           alert(`Login Successful! Welcome ${authenticatedUser.name}.`);
 
+          // Redirect according to the user's role
           if (authenticatedUser.role === "admin") {
             navigate("/pages/admin/dashboard");
+          } else if (authenticatedUser.role === "teacher") {
+            navigate("/pages/teacher/dashboard");
           } else {
             navigate("/pages/dashboard");
           }
@@ -160,13 +214,9 @@ const Login = () => {
           setError("Unable to save your login session. Please try again.");
         }
       } else {
-        if (enteredEmail === ADMIN_ACCOUNT.email.toLowerCase()) {
-          setError("Invalid admin email or password.");
-        } else {
-          setError(
-            "Invalid email or password. Please check your registered account.",
-          );
-        }
+        setError(
+          "Invalid email or password. Please check your registered account.",
+        );
       }
     }, 700);
   };
@@ -180,34 +230,30 @@ const Login = () => {
       <div className="pointer-events-none absolute bottom-[-180px] left-[20%] h-[380px] w-[380px] rounded-full bg-[#E3C39D]/15 blur-3xl" />
 
       {/* Main Login Card */}
-      <main className="relative z-10 grid w-full max-w-[1070px] grid-cols-1 overflow-hidden rounded-[26px] border border-white/90 bg-white shadow-[0_18px_55px_rgba(7,23,57,0.12)] lg:min-h-[650px] lg:grid-cols-2">
+      <main className="relative z-10 grid w-full max-w-[1070px] grid-cols-1 overflow-hidden rounded-[26px] border border-white/40 bg-white/10 shadow-[0_18px_55px_rgba(7,23,57,0.12)] backdrop-blur-[8px] lg:min-h-[650px] lg:grid-cols-2">
         {/* LEFT SIDE */}
         <section
-          className="relative flex min-h-[540px] flex-col overflow-hidden px-6 py-7 sm:px-10 sm:py-8 lg:min-h-[650px] lg:px-10 xl:px-12"
+          className="relative flex min-h-[700px] flex-col overflow-hidden px-6 py-7 sm:px-10 sm:py-8 lg:min-h-[660px] lg:px-10 xl:px-12"
           style={{
-            backgroundImage: `linear-gradient(180deg, rgba(238,244,246,0.93) 0%, rgba(238,244,246,0.84) 48%, rgba(238,244,246,0.08) 100%), url(${school})`,
+            backgroundImage: `url(${image})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
           }}
         >
-          {/* Decorative Shapes */}
-          <div className="pointer-events-none absolute -right-24 -top-32 h-[330px] w-[330px] rounded-full border-[60px] border-[#C9D9E1]/35" />
-          <div className="pointer-events-none absolute -right-10 -top-20 h-[230px] w-[230px] rounded-full border-[32px] border-white/35" />
-
           {/* Logo */}
-          <div className="relative z-10 flex items-center gap-2.5">
+          <div className=" relative z-10 flex items-center gap-2.5 ">
             <img
               src={logo}
               alt="EduSphere Logo"
-              className="h-[58px] w-[58px] object-contain sm:h-[68px] sm:w-[68px]"
+              className="h-[78px] w-[78px] object-contain sm:h-[78px] sm:w-[78px] scale-[0.99] "
             />
 
             <div>
-              <h1 className="font-serif text-[23px] font-bold tracking-tight text-[#071739] sm:text-[26px]">
+              <h1 className="font-serif text-[15px] font-bold tracking-tight text-[#071739] sm:text-[20px] mt-1.5">
                 Edu<span className="text-[#A68868]">Sphere</span>
               </h1>
-              <p className="mt-0.5 text-[11px] font-medium tracking-wide text-[#667784] sm:text-[12px]">
+              <p className="mt-0.2 text-[10px] font-medium tracking-wide text-[#667784] sm:text-[11px]">
                 Learn · Grow · Achieve
               </p>
             </div>
@@ -215,109 +261,107 @@ const Login = () => {
 
           {/* Welcome Content */}
           <div className="relative z-10 mt-9 sm:mt-11">
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/65 px-3.5 py-1.5 text-[11px] font-bold text-[#486382] shadow-sm backdrop-blur-md">
-              <FaSignInAlt className="text-[15px] text-[#A68868]" />
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/65 px-3.5 py-1.5 text-[10px] font-bold text-[#486382] shadow-sm backdrop-blur-md">
+              <FaSignInAlt className="text-[13px] text-[#A68868]" />
               Welcome Back!
             </span>
 
-            <h2 className="font-serif text-[38px] font-bold leading-[1.1] tracking-tight text-[#071739] sm:text-[46px]">
-              Welcome
-              <br />
-              <span className="text-[#486382]">Back!</span>
+            <h2 className="font-serif text-[38px] font-bold leading-[1.1] tracking-tight text-[#071739] sm:text-[35px]">
+              Welcome Back!
             </h2>
 
-            <p className="mt-4 max-w-[390px] text-[14px] font-medium leading-[1.75] text-[#405568] sm:text-[15px]">
+            <p className="mt-4 max-w-[390px] text-[14px] font-medium leading-[1.75] text-[#486382] sm:text-[13px]">
               Continue your learning journey with EduSphere. Your future is
               brighter with us.
             </p>
           </div>
 
           {/* Benefits */}
-          <div className="relative z-10 mt-6 flex flex-col gap-2.5 sm:mt-7">
+          <div className="relative z-10 mt-4 flex flex-col gap-2.5 sm:mt-7">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-[39px] w-[39px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#345A70] shadow-sm">
-                <FaBookOpen size={17} />
+              <div className="flex h-[35px] w-[35px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#345A70] shadow-sm">
+                <FaBookOpen size={15} />
               </div>
-              <span className="text-[13px] font-semibold text-[#405568] sm:text-[14px]">
+              <span className="text-[13px] font-semibold text-[#405568] sm:text-[12px]">
                 Access quality courses
               </span>
             </div>
 
             <div className="flex items-center gap-3.5">
-              <div className="flex h-[39px] w-[39px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#345A70] shadow-sm">
-                <FaChartLine size={17} />
+              <div className="flex h-[35px] w-[35px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#345A70] shadow-sm">
+                <FaChartLine size={15} />
               </div>
-              <span className="text-[13px] font-semibold text-[#405568] sm:text-[14px]">
+              <span className="text-[13px] font-semibold text-[#405568] sm:text-[12px]">
                 Track your progress
               </span>
             </div>
 
             <div className="flex items-center gap-3.5">
-              <div className="flex h-[39px] w-[39px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#A68868] shadow-sm">
-                <FaTrophy size={17} />
+              <div className="flex h-[35px] w-[35px] items-center justify-center rounded-full border border-[#D5E0E5] bg-white/90 text-[#A68868] shadow-sm">
+                <FaTrophy size={15} />
               </div>
-              <span className="text-[13px] font-semibold text-[#405568] sm:text-[14px]">
+              <span className="text-[13px] font-semibold text-[#405568] sm:text-[12px]">
                 Achieve your goals
               </span>
             </div>
           </div>
 
           {/* Back Home */}
-          <div className="relative z-10 mt-auto pt-6">
+          <div className="relative z-10 mt-auto pt-9 translate-y-6 ml-40">
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/75 px-4 py-2 text-[11px] font-bold text-[#344F65] shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-white"
+              className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/45 px-2 py-1.5 text-[11px] !text-[12px] font-bold text-[#344F65] shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-white"
             >
               Back to Home
-              <FaArrowRight className="text-[11px]" />
+              <FaArrowRight className="text-[10px] mt-1" />
             </button>
           </div>
         </section>
 
         {/* RIGHT SIDE - LOGIN */}
-        <section className="flex items-center justify-center bg-[#FFFEFC] px-5 py-7 sm:px-8 lg:px-9 xl:px-12">
-          <div className="w-full max-w-[440px]">
+        <section className="flex items-center justify-center bg-white/10 px-4 py-5 sm:px-6 lg:px-7 xl:px-9">
+          <div className="w-full max-w-[410px]">
             {/* Login / Sign Up Tabs */}
-            <div className="mb-7 flex rounded-full bg-[#F5F4F0] p-1.5">
-              <div className="flex flex-1 items-center justify-center gap-2.5 rounded-full bg-[#DCE8EC] px-3 py-2.5 text-[13px] font-bold text-[#071739] shadow-sm">
-                <FaSignInAlt className="text-[14px]" />
+            <div className="mb-5 flex rounded-full bg-white p-1">
+              <div className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#DCE8EC] px-2.5 py-2 text-[11px] font-bold text-[#071739] shadow-sm">
+                <FaSignInAlt className="text-[12px]" />
                 Login
               </div>
 
               <button
                 type="button"
                 onClick={() => navigate("/pages/signup")}
-                className="flex flex-1 items-center justify-center gap-2.5 rounded-full px-3 py-2.5 text-[13px] font-semibold text-[#737D85] transition-all hover:bg-white/70 hover:text-[#071739]"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full px-2.5 py-2 text-[11px] font-semibold text-[#737D85] transition-all hover:bg-white/70 hover:text-[#071739]"
               >
-                <FaUserPlus className="text-[14px]" />
+                <FaUserPlus className="text-[12px]" />
                 Sign Up
               </button>
             </div>
 
             {/* Login Heading */}
-            <div className="mb-5">
-              <h2 className="font-serif text-[26px] font-bold tracking-tight text-[#071739] sm:text-[29px]">
+            <div className="mb-4">
+              <h2 className="font-serif text-[22px] font-bold tracking-tight text-[#071739] sm:text-[24px]">
                 Login to Your Account
               </h2>
 
-              <p className="mt-1.5 text-[12px] font-medium text-[#78838B] sm:text-[13px]">
+              <p className="mt-1 text-[10px] font-medium text-[#78838B] sm:text-[11px]">
                 Enter your credentials to access your account
               </p>
             </div>
 
             {/* Error Message */}
             {error && (
-              <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-center text-[11px] font-semibold text-red-600">
+              <div className="mb-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-center text-[10px] font-semibold text-red-600">
                 {error}
               </div>
             )}
 
             {/* Login Form */}
-            <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>
+            <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
               {/* Email */}
               <div className="relative">
-                <FaEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-[#84909A]" />
+                <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[#84909A]" />
 
                 <input
                   type="email"
@@ -325,13 +369,13 @@ const Login = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-[49px] w-full rounded-[15px] border border-[#E2E3E0] bg-white px-4 pl-12 text-[13px] font-medium text-[#071739] outline-none transition-all placeholder:text-[#A0A6AA] focus:border-[#8099AA] focus:ring-4 focus:ring-[#DCE8EC]/60"
+                  className="h-[40px] w-full rounded-[12px] border border-[#E2E3E0] bg-white px-3 pl-9 text-[11px] font-medium text-[#071739] outline-none transition-all placeholder:text-[#A0A6AA] focus:border-[#8099AA] focus:ring-2 focus:ring-[#DCE8EC]/60"
                 />
               </div>
 
               {/* Password */}
               <div className="relative">
-                <FaLock className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-[#84909A]" />
+                <FaLock className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[#84909A]" />
 
                 <input
                   type={showPassword ? "text" : "password"}
@@ -339,13 +383,13 @@ const Login = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-[49px] w-full rounded-[15px] border border-[#E2E3E0] bg-white px-4 pl-12 pr-12 text-[13px] font-medium text-[#071739] outline-none transition-all placeholder:text-[#A0A6AA] focus:border-[#8099AA] focus:ring-4 focus:ring-[#DCE8EC]/60"
+                  className="h-[40px] w-full rounded-[12px] border border-[#E2E3E0] bg-white px-3 pl-9 pr-9 text-[11px] font-medium text-[#071739] outline-none transition-all placeholder:text-[#A0A6AA] focus:border-[#8099AA] focus:ring-2 focus:ring-[#DCE8EC]/60"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[16px] text-[#84909A] transition-colors hover:text-[#486382]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[#84909A] transition-colors hover:text-[#486382]"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <FaEyeSlash /> : <FaEye />}
@@ -354,12 +398,12 @@ const Login = () => {
 
               {/* Remember Me & Forgot Password */}
               <div className="flex items-center justify-between gap-2 px-1">
-                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-[#526575] sm:text-[12px]">
+                <label className="flex cursor-pointer items-center gap-1.5 text-[9px] font-semibold text-[#526575]">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-[15px] w-[15px] cursor-pointer accent-[#486382]"
+                    className="h-[12px] w-[12px] cursor-pointer accent-[#486382]"
                   />
                   Remember me
                 </label>
@@ -367,7 +411,7 @@ const Login = () => {
                 <button
                   type="button"
                   onClick={() => navigate("/forgot-password")}
-                  className="text-[11px] font-bold text-[#A68868] transition-colors hover:text-[#806344] hover:underline sm:text-[12px]"
+                  className="text-[9px] font-bold text-[#A68868] transition-colors hover:text-[#806344] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -377,18 +421,18 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="mt-1 flex h-[49px] w-full items-center justify-center gap-3 rounded-full bg-[#345A70] text-[13px] font-bold text-white shadow-[0_6px_18px_rgba(52,90,112,0.20)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#263F52] hover:shadow-lg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+                className="mt-0.5 flex h-[41px] w-full items-center justify-center gap-2 rounded-full bg-[#345A70] text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(52,90,112,0.20)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#263F52] hover:shadow-lg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isLoading ? (
                   <>
-                    <FaSpinner className="animate-spin text-[15px]" />
+                    <FaSpinner className="animate-spin text-[12px]" />
                     Signing in...
                   </>
                 ) : (
                   <>
                     Login
-                    <span className="flex h-[24px] w-[24px] items-center justify-center rounded-full bg-white text-[#345A70]">
-                      <FaArrowRight className="text-[11px]" />
+                    <span className="flex h-[21px] w-[21px] items-center justify-center rounded-full bg-white text-[#345A70]">
+                      <FaArrowRight className="text-[9px]" />
                     </span>
                   </>
                 )}
@@ -396,40 +440,40 @@ const Login = () => {
             </form>
 
             {/* Divider */}
-            <div className="my-5 flex items-center gap-3">
+            <div className="my-3.5 flex items-center gap-2">
               <div className="h-px flex-1 bg-[#E4E4E0]" />
-              <span className="whitespace-nowrap text-[11px] font-medium text-[#899198]">
+              <span className="whitespace-nowrap text-[9px] font-medium text-[#899198]">
                 or continue with
               </span>
               <div className="h-px flex-1 bg-[#E4E4E0]" />
             </div>
 
             {/* Social Buttons */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                className="flex h-[43px] items-center justify-center gap-2.5 rounded-full border border-[#E5E5E1] bg-white text-[11px] font-semibold text-[#526575] transition-all hover:-translate-y-0.5 hover:bg-[#F7F8F7]"
+                className="flex h-[36px] items-center justify-center gap-2 rounded-full border border-[#E5E5E1] bg-white text-[10px] font-semibold text-[#526575] transition-all hover:-translate-y-0.5 hover:bg-[#F7F8F7]"
               >
-                <FcGoogle size={17} />
+                <FcGoogle size={14} />
                 Google
               </button>
 
               <button
                 type="button"
-                className="flex h-[43px] items-center justify-center gap-2.5 rounded-full border border-[#E5E5E1] bg-white text-[11px] font-semibold text-[#526575] transition-all hover:-translate-y-0.5 hover:bg-[#F7F8F7]"
+                className="flex h-[36px] items-center justify-center gap-2 rounded-full border border-[#E5E5E1] bg-white text-[10px] font-semibold text-[#526575] transition-all hover:-translate-y-0.5 hover:bg-[#F7F8F7]"
               >
-                <FaMicrosoft size={17} className="text-[#00A4EF]" />
+                <FaMicrosoft size={14} className="text-[#00A4EF]" />
                 Microsoft
               </button>
             </div>
 
             {/* Sign Up Link */}
-            <p className="mt-5 text-center text-[11px] font-medium text-[#78838B] sm:text-[12px]">
+            <p className="mt-3.5 text-center text-[10px] font-medium text-[#78838B] sm:text-[11px]">
               Don’t have an account?
               <button
                 type="button"
                 onClick={() => navigate("/pages/signup")}
-                className="ml-2 font-extrabold text-[#A68868] transition-colors hover:text-[#806344] hover:underline"
+                className="ml-1.5 font-extrabold text-[#A68868] transition-colors hover:text-[#806344] hover:underline"
               >
                 Sign Up
               </button>

@@ -70,3 +70,96 @@ a {
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: #5f7c8e;
 }
+/* Main Activity Chart - One Time Drawing */
+
+.activity-line {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: activityLineDraw 2s ease-in-out forwards;
+}
+
+.activity-line-secondary {
+  animation-delay: 0.25s;
+}
+
+@keyframes activityLineDraw {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Mini charts: continuous moving wave */
+
+.mini-line {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: miniWaveFlow 4s linear infinite;
+}
+
+.mini-area {
+  transform-origin: center;
+  animation: miniAreaFlow 4s ease-in-out infinite;
+}
+
+.mini-dot {
+  animation: miniDotMove 2.5s ease-in-out infinite alternate;
+}
+
+.mini-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: miniPulse 1.8s ease-out infinite;
+}
+
+@keyframes miniWaveFlow {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes miniAreaFlow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes miniDotMove {
+  0% {
+    opacity: 0.55;
+    r: 2.2;
+  }
+  100% {
+    opacity: 1;
+    r: 3.3;
+  }
+}
+
+@keyframes miniPulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-line,
+  .mini-area,
+  .mini-dot,
+  .mini-pulse {
+    animation: none !important;
+  }
+}

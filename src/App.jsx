@@ -6,10 +6,12 @@ import SignUp from "./pages/SignUp";
 
 import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import SystemAnalytics from "./pages/admin/SystemAnalytics";
+import ActivityOverview from "./pages/admin/ActivityOverview";
 
 import MyCourses from "./pages/MyCourses";
 import Grades from "./pages/Grades";
-
+import AllUsers from "./pages/admin/AllUsers";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 import "./App.css";
@@ -42,6 +44,9 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="/pages/admin/analytics" element={<SystemAnalytics />} />
+      <Route path="/pages/admin/activity" element={<ActivityOverview />} />
+      <Route path="/pages/admin/users" element={<AllUsers />} />
 
       {/* Student Pages */}
       <Route

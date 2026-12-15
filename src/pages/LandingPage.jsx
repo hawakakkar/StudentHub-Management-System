@@ -15,17 +15,14 @@ export default function LandingPage() {
       <div className="relative">
         {/* Background Image */}
         <div
-          className="absolute inset-0 bg-cover bg-center"
+          className="absolute inset-0 bg-cover bg-center "
           style={{
             backgroundImage: `url(${background})`,
           }}
         />
 
         {/* Dark Blue Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#082050]/40 via-[#082050]/55 to-[#0953CB]/40" />
-
-        {/* Dark Bottom Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#082050]/40 via-[#082050]/65 to-[#0953CB]/40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#5f839b]/40 via-[#263F52]/55 to-[#fff]/40" />
 
         {/* Navbar and Hero Content */}
         <div className="relative z-10">
