@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
 import AcademicStatCard from "../../components/admin/academic/AcademicStatCard";
 import StatusBadge from "../../components/admin/academic/StatusBadge";
+import RowActions from "../../components/admin/academic/RowActions";
 import {
   STORAGE_KEYS,
   INITIAL_ACADEMIC_YEARS,
@@ -14,9 +15,6 @@ import {
   Users,
   Plus,
   Search,
-  Eye,
-  Edit3,
-  MoreVertical,
   Home,
   ChevronRight,
   BarChart3,
@@ -27,68 +25,161 @@ import {
 
 const AcademicYearsSemesters = () => {
   const [years, setYears] = useState(() => {
-    const data = localStorage.getItem(STORAGE_KEYS.academicYears);
-    return data ? JSON.parse(data) : INITIAL_ACADEMIC_YEARS;
+    const saved = localStorage.getItem(STORAGE_KEYS.academicYears);
+    return saved ? JSON.parse(saved) : INITIAL_ACADEMIC_YEARS;
   });
 
-  const [semesters] = useState(() => {
-    const data = localStorage.getItem(STORAGE_KEYS.upcomingSemesters);
-    return data ? JSON.parse(data) : INITIAL_SEMESTERS;
+  const [semesters, setSemesters] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.upcomingSemesters);
+    return saved ? JSON.parse(saved) : INITIAL_SEMESTERS;
   });
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [showModal, setShowModal] = useState(false);
 
+  const [openYearModal, setOpenYearModal] = useState(false);
+  const [editYearId, setEditYearId] = useState(null);
   const [yearInput, setYearInput] = useState("");
   const [semCount, setSemCount] = useState(2);
   const [statusInput, setStatusInput] = useState("Active");
+
+  const [openSemModal, setOpenSemModal] = useState(false);
+  const [editSemId, setEditSemId] = useState(null);
+  const [semName, setSemName] = useState("");
+  const [semYear, setSemYear] = useState("2025 - 2026");
+  const [semStatus, setSemStatus] = useState("Upcoming");
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.academicYears, JSON.stringify(years));
   }, [years]);
 
+  useEffect(() => {
+    localStorage.setItem(
+      STORAGE_KEYS.upcomingSemesters,
+      JSON.stringify(semesters)
+    );
+  }, [semesters]);
+
   const totalSemesters = years.reduce(
     (sum, y) => sum + Number(y.semestersCount || 0),
-    0,
+    0
   );
   const activeYear = years.find((y) => y.status === "Active") || years[0];
   const activePercent = years.length
     ? Math.round(
-        (years.filter((y) => y.status === "Active").length / years.length) *
-          100,
+        (years.filter((y) => y.status === "Active").length / years.length) * 100
       )
     : 0;
 
-  const visibleYears = years.filter(
+  const filteredYears = years.filter(
     (y) =>
       y.year.toLowerCase().includes(search.toLowerCase()) &&
-      (statusFilter === "All" || y.status === statusFilter),
+      (statusFilter === "All" || y.status === statusFilter)
   );
 
-  const handleAdd = (e) => {
+  const saveYear = (e) => {
     e.preventDefault();
     if (!yearInput.trim()) return;
 
-    setYears([
-      {
-        id: Date.now(),
-        year: yearInput.trim(),
-        semestersCount: Number(semCount) || 2,
-        startDate: "Sep 1, 2026",
-        endDate: "Jun 30, 2027",
-        status: statusInput,
-      },
-      ...years,
-    ]);
+    if (editYearId) {
+      setYears(
+        years.map((y) =>
+          y.id === editYearId
+            ? {
+                ...y,
+                year: yearInput.trim(),
+                semestersCount: Number(semCount) || 2,
+                status: statusInput,
+              }
+            : y
+        )
+      );
+    } else {
+      setYears([
+        {
+          id: Date.now(),
+          year: yearInput.trim(),
+          semestersCount: Number(semCount) || 2,
+          startDate: "Sep 1, 2026",
+          endDate: "Jun 30, 2027",
+          status: statusInput,
+        },
+        ...years,
+      ]);
+    }
+
+    setEditYearId(null);
     setYearInput("");
-    setShowModal(false);
+    setOpenYearModal(false);
+  };
+
+  const editYear = (item) => {
+    setEditYearId(item.id);
+    setYearInput(item.year);
+    setSemCount(item.semestersCount);
+    setStatusInput(item.status);
+    setOpenYearModal(true);
+  };
+
+  const changeYearStatus = (id) => {
+    setYears(
+      years.map((y) =>
+        y.id === id
+          ? { ...y, status: y.status === "Active" ? "Completed" : "Active" }
+          : y
+      )
+    );
+  };
+
+  const removeYear = (id) => {
+    setYears(years.filter((y) => y.id !== id));
+  };
+
+  const editSemester = (item) => {
+    setEditSemId(item.id);
+    setSemName(item.semester);
+    setSemYear(item.academicYear);
+    setSemStatus(item.status);
+    setOpenSemModal(true);
+  };
+
+  const saveSemester = (e) => {
+    e.preventDefault();
+    if (!semName.trim()) return;
+
+    setSemesters(
+      semesters.map((s) =>
+        s.id === editSemId
+          ? {
+              ...s,
+              semester: semName.trim(),
+              academicYear: semYear.trim(),
+              status: semStatus,
+            }
+          : s
+      )
+    );
+    setEditSemId(null);
+    setOpenSemModal(false);
+  };
+
+  const changeSemStatus = (id) => {
+    setSemesters(
+      semesters.map((s) =>
+        s.id === id
+          ? { ...s, status: s.status === "Upcoming" ? "Planned" : "Upcoming" }
+          : s
+      )
+    );
+  };
+
+  const removeSemester = (id) => {
+    setSemesters(semesters.filter((s) => s.id !== id));
   };
 
   return (
     <AdminLayout>
       <div className="space-y-5">
-        {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[#71808B]">
@@ -108,14 +199,19 @@ const AcademicYearsSemesters = () => {
           </div>
 
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => {
+              setEditYearId(null);
+              setYearInput("");
+              setSemCount(2);
+              setStatusInput("Active");
+              setOpenYearModal(true);
+            }}
             className="flex items-center gap-2 rounded-xl bg-[#486382] px-4 py-2.5 text-[12px] font-semibold text-white hover:bg-[#345A70]"
           >
             <Plus className="h-4 w-4" /> Add New Academic Year
           </button>
         </div>
 
-        {/* Stat Cards */}
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           <AcademicStatCard
             title="Total Academic Years"
@@ -150,9 +246,7 @@ const AcademicYearsSemesters = () => {
           />
         </div>
 
-        {/* Middle Section */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          {/* Academic Years Table */}
           <div className="rounded-[17px] border border-[#E9E9E5] bg-white p-4 shadow-sm xl:col-span-2">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#071739]">
@@ -196,7 +290,7 @@ const AcademicYearsSemesters = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0F3F4]">
-                  {visibleYears.map((item, i) => (
+                  {filteredYears.map((item, i) => (
                     <tr key={item.id} className="hover:bg-[#FAFBFA]">
                       <td className="px-3 py-2.5 text-[#71808B]">{i + 1}</td>
                       <td className="px-3 py-2.5 font-semibold text-[#071739]">
@@ -215,11 +309,13 @@ const AcademicYearsSemesters = () => {
                         <StatusBadge status={item.status} />
                       </td>
                       <td className="px-3 py-2.5">
-                        <div className="flex justify-end gap-2 text-[#71808B]">
-                          <Eye className="h-3.5 w-3.5 cursor-pointer hover:text-[#345A70]" />
-                          <Edit3 className="h-3.5 w-3.5 cursor-pointer hover:text-[#345A70]" />
-                          <MoreVertical className="h-3.5 w-3.5 cursor-pointer hover:text-[#345A70]" />
-                        </div>
+                        <RowActions
+                          item={item}
+                          title="Academic Year Details"
+                          onEdit={editYear}
+                          onToggleStatus={changeYearStatus}
+                          onDelete={removeYear}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -228,7 +324,6 @@ const AcademicYearsSemesters = () => {
             </div>
           </div>
 
-          {/* Quick Stats */}
           <div className="flex flex-col justify-between rounded-[17px] border border-[#E9E9E5] bg-white p-4 shadow-sm">
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-[#071739]">
@@ -278,7 +373,7 @@ const AcademicYearsSemesters = () => {
                 Info
               </p>
               <p>
-                Current Year: <strong>2025 - 2026</strong>
+                Current Year: <strong>{activeYear?.year || "2025 - 2026"}</strong>
               </p>
               <p>
                 Active Semester: <strong>Fall 2025</strong>
@@ -290,9 +385,7 @@ const AcademicYearsSemesters = () => {
           </div>
         </div>
 
-        {/* Bottom Section */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          {/* Upcoming Semesters */}
           <div className="rounded-[17px] border border-[#E9E9E5] bg-white p-4 shadow-sm xl:col-span-2">
             <h3 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-[#071739]">
               <Clock className="h-4 w-4 text-[#345A70]" /> Upcoming Semesters
@@ -307,6 +400,7 @@ const AcademicYearsSemesters = () => {
                     <th className="px-3 py-2.5">Start Date</th>
                     <th className="px-3 py-2.5">End Date</th>
                     <th className="px-3 py-2.5 text-center">Status</th>
+                    <th className="px-3 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0F3F4]">
@@ -328,6 +422,15 @@ const AcademicYearsSemesters = () => {
                       <td className="px-3 py-2.5 text-center">
                         <StatusBadge status={sem.status} />
                       </td>
+                      <td className="px-3 py-2.5">
+                        <RowActions
+                          item={sem}
+                          title="Semester Details"
+                          onEdit={editSemester}
+                          onToggleStatus={changeSemStatus}
+                          onDelete={removeSemester}
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -335,7 +438,6 @@ const AcademicYearsSemesters = () => {
             </div>
           </div>
 
-          {/* Timeline */}
           <div className="flex flex-col justify-between rounded-[17px] border border-[#E9E9E5] bg-white p-4 shadow-sm">
             <h3 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-[#071739]">
               <CalendarDays className="h-4 w-4 text-[#345A70]" /> Academic Year
@@ -357,12 +459,18 @@ const AcademicYearsSemesters = () => {
                     className="relative z-10 flex flex-col items-center"
                   >
                     <span
-                      className={`mb-2 rounded px-1.5 py-0.5 text-[9px] font-semibold ${isActive ? "bg-[#345A70] text-white" : "bg-[#F0F3F4] text-[#486382]"}`}
+                      className={`mb-2 rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                        isActive
+                          ? "bg-[#345A70] text-white"
+                          : "bg-[#F0F3F4] text-[#486382]"
+                      }`}
                     >
                       {label}
                     </span>
                     <div
-                      className={`h-3.5 w-3.5 rounded-full border-2 border-[#345A70] ${isActive ? "bg-[#5C9479]" : "bg-white"}`}
+                      className={`h-3.5 w-3.5 rounded-full border-2 border-[#345A70] ${
+                        isActive ? "bg-[#5C9479]" : "bg-white"
+                      }`}
                     />
                   </div>
                 );
@@ -380,23 +488,20 @@ const AcademicYearsSemesters = () => {
         </div>
       </div>
 
-      {/* Add Modal */}
-      {showModal && (
+      {openYearModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071739]/40 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
             <div className="mb-4 flex items-center justify-between border-b pb-3">
               <h3 className="text-[16px] font-bold text-[#071739]">
-                Add New Academic Year
+                {editYearId ? "Update Academic Year" : "Add New Academic Year"}
               </h3>
-              <button onClick={() => setShowModal(false)}>
+              <button onClick={() => setOpenYearModal(false)}>
                 <X className="h-4 w-4 text-[#71808B]" />
               </button>
             </div>
-            <form onSubmit={handleAdd} className="space-y-3 text-[12px]">
+            <form onSubmit={saveYear} className="space-y-3 text-[12px]">
               <div>
-                <label className="mb-1 block font-semibold">
-                  Academic Year
-                </label>
+                <label className="mb-1 block font-semibold">Academic Year</label>
                 <input
                   type="text"
                   required
@@ -433,7 +538,7 @@ const AcademicYearsSemesters = () => {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => setOpenYearModal(false)}
                   className="rounded-xl border px-4 py-2"
                 >
                   Cancel
@@ -442,7 +547,74 @@ const AcademicYearsSemesters = () => {
                   type="submit"
                   className="rounded-xl bg-[#486382] px-4 py-2 text-white"
                 >
-                  Save
+                  {editYearId ? "Update" : "Save"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {openSemModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071739]/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="mb-4 flex items-center justify-between border-b pb-3">
+              <h3 className="text-[16px] font-bold text-[#071739]">
+                Update Semester
+              </h3>
+              <button onClick={() => setOpenSemModal(false)}>
+                <X className="h-4 w-4 text-[#71808B]" />
+              </button>
+            </div>
+            <form onSubmit={saveSemester} className="space-y-3 text-[12px]">
+              <div>
+                <label className="mb-1 block font-semibold">Semester</label>
+                <input
+                  type="text"
+                  required
+                  value={semName}
+                  onChange={(e) => setSemName(e.target.value)}
+                  className="w-full rounded-xl border border-[#E9E9E5] px-3 py-2 outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block font-semibold">
+                    Academic Year
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={semYear}
+                    onChange={(e) => setSemYear(e.target.value)}
+                    className="w-full rounded-xl border border-[#E9E9E5] px-3 py-2 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">Status</label>
+                  <select
+                    value={semStatus}
+                    onChange={(e) => setSemStatus(e.target.value)}
+                    className="w-full rounded-xl border border-[#E9E9E5] px-3 py-2 outline-none"
+                  >
+                    <option value="Upcoming">Upcoming</option>
+                    <option value="Planned">Planned</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenSemModal(false)}
+                  className="rounded-xl border px-4 py-2"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#486382] px-4 py-2 text-white"
+                >
+                  Update
                 </button>
               </div>
             </form>
