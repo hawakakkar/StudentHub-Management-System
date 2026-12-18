@@ -74,8 +74,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("home")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "home"
-                  ? "bg-[#082050] text-white shadow-md"
-                  : "text-[#082050] hover:bg-white/20"
+                  ? "bg-[#5f839b] text-white shadow-md"
+                  : "text-[#263F52] hover:bg-white/20"
               }`}
             >
               Home
@@ -86,8 +86,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("features")}
               className={`flex items-center gap-1 rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "features"
-                  ? "bg-[#082050] text-white shadow-md"
-                  : "text-[#082050] hover:bg-white/20"
+                  ? "bg-[#5f839b] text-white shadow-md"
+                  : "text-[#263F52] hover:bg-white/20"
               }`}
             >
               Features
@@ -98,8 +98,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("about")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "about"
-                  ? "bg-[#082050] text-white shadow-md"
-                  : "text-[#082050] hover:bg-white/20"
+                  ? "bg-[#5f839b] text-white shadow-md"
+                  : "text-[#263F52] hover:bg-white/20"
               }`}
             >
               About
@@ -110,8 +110,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("feedbacks")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "feedbacks"
-                  ? "bg-[#082050] text-white shadow-md"
-                  : "text-[#082050] hover:bg-white/20"
+                  ? "bg-[#5f839b] text-white shadow-md"
+                  : "text-[#263F52] hover:bg-white/20"
               }`}
             >
               Feedback
@@ -122,8 +122,8 @@ export default function Navbar() {
               onClick={() => setActiveTab("contact")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "contact"
-                  ? "bg-[#082050] text-white shadow-md"
-                  : "text-[#082050] hover:bg-white/20"
+                  ? "bg-[#5f839b] text-white shadow-md"
+                  : "text-[#263F52] hover:bg-white/20"
               }`}
             >
               Contact
@@ -133,22 +133,22 @@ export default function Navbar() {
 
         {/*Search and Authentication Part*/}
         <div className="nav-actions flex h-[76px] shrink-0 items-center gap-3 rounded-full border border-white/40 bg-white/20 px-7 shadow-lg shadow-blue-950/10 backdrop-blur-xl">
-          <div className="search-box flex w-52 items-center gap-1 rounded-full border border-white/40 bg-white/15 px-6 py-2 text-[#082050]">
+          <div className="search-box flex w-52 items-center gap-1 rounded-full border border-white/40 bg-white/15 px-6 py-2 text-[#263F52]">
             <Search
               size={15}
-              className="relative top-1.5 shrink-0 -translate-x-2"
+              className="relative top-1.5 shrink-0 -translate-x-2 mb-2.5"
             />
             <input
               type="text"
               placeholder="Search anything..."
-              className="w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-[#082050]/65"
+              className="w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-[#263F52]/65"
             />
           </div>
 
           <button
             type="button"
             aria-label="Change theme"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/15 text-[#082050] shadow-sm transition hover:bg-white/50"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/15 text-[#263F52] shadow-sm transition hover:bg-white/50"
           >
             <Sun size={19} />
           </button>
@@ -156,7 +156,7 @@ export default function Navbar() {
           {isLoggedIn ? (
             <Link
               to={dashboardPath}
-              className="rounded-full bg-[#082050] px-5 py-2 text-sm font-bold text-white shadow-md transition hover:bg-[#0b2c68]"
+              className="rounded-full bg-[#5f839b] px-5 py-2 text-sm font-bold text-white shadow-md transition hover:bg-[#263F52]"
             >
               Dashboard
             </Link>
@@ -164,14 +164,14 @@ export default function Navbar() {
             <>
               <Link
                 to="/pages/login"
-                className="login-btn rounded-full border border-white/60 bg-[#082050] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#0b2c68]"
+                className="login-btn rounded-full border border-white/60 bg-[#5f839b] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#263F52]"
               >
                 Login
               </Link>
 
               <Link
                 to="/pages/signup"
-                className="signup-btn flex items-center gap-2 whitespace-nowrap rounded-full bg-[#082050] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:bg-[#0b2c68]"
+                className="signup-btn flex items-center gap-2 whitespace-nowrap rounded-full bg-[#5f839b] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:bg-[#263F52]"
               >
                 Sign Up <ArrowRight size={16} />
               </Link>

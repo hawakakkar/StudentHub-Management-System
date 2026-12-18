@@ -99,17 +99,17 @@ const menuItems = [
       },
       {
         name: "Create / Update User",
-        path: "/pages/admin/manage-users",
+        path: "/pages/admin/create",
         icon: UserPlus,
       },
       {
         name: "Roles & Permissions",
-        path: "/pages/admin/roles-permissions",
+        path: "/pages/admin/role-permissions",
         icon: ShieldCheck,
       },
       {
         name: "Login & Access History",
-        path: "/pages/admin/access-history",
+        path: "/pages/admin/access-logs",
         icon: LockKeyhole,
       },
     ],
@@ -146,7 +146,7 @@ const menuItems = [
     children: [
       {
         name: "Modules & Lessons",
-        path: "/pages/admin/modules-lessons",
+        path: "/pages/admin/modules",
         icon: BookMarked,
       },
       {

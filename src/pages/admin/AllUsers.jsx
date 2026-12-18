@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import { ADMIN_ACCOUNT } from "../../config/adminConfig";
 import {
@@ -206,6 +207,7 @@ const getAllUsersFromStorage = () => {
 };
 
 const AllUsers = () => {
+  const navigate = useNavigate();
   const session = readJSON("smartEducationSession", {});
 
   const isPrimaryAdmin =
@@ -424,30 +426,6 @@ const AllUsers = () => {
     );
 
     return writeJSON(key, updatedCollection);
-  };
-
-  const openAddModal = () => {
-    setSelectedUser(null);
-    setFormData({
-      name: "",
-      email: "",
-      role: "Student",
-      status: "Active",
-    });
-    setModal("add");
-  };
-
-  const openEditModal = (user) => {
-    setSelectedUser(user);
-
-    setFormData({
-      name: user.name,
-      email: user.email === "No email" ? "" : user.email,
-      role: user.role,
-      status: user.status,
-    });
-
-    setModal("edit");
   };
 
   const handleFormChange = (event) => {
@@ -678,7 +656,7 @@ const AllUsers = () => {
 
             <button
               type="button"
-              onClick={openAddModal}
+              onClick={() => navigate("/pages/admin/create")}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5f839b] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#2d526f]"
             >
               <FaPlus className="text-[10px]" />
@@ -832,7 +810,11 @@ const AllUsers = () => {
                               ? "Edit user"
                               : "Edit user information"
                           }
-                          onClick={() => openEditModal(user)}
+                          onClick={() =>
+                            navigate("/pages/admin/create", {
+                              state: { user },
+                            })
+                          }
                           className="rounded-lg bg-[#EDF4F8] p-2.5 text-[#5f839b] transition hover:bg-[#c4d8e7]"
                         >
                           <FaEdit />

@@ -23,19 +23,19 @@ const slides = [
   {
     title: "Our Campus",
     subtitle: "Build Your Future",
-    footer: "Modern Campus, Better Learning",
+    footer: "Modern Campus",
     image: campus,
   },
   {
     title: "Library",
     subtitle: "Knowledge Hub",
-    footer: "Discover Knowledge Every Day",
+    footer: "Discover Knowledge",
     image: library,
   },
   {
     title: "Student Life",
     subtitle: "Be Part of Us",
-    footer: "Create Your Best Memories",
+    footer: "Create Your Memories",
     image: studentLife,
   },
   {
@@ -94,7 +94,7 @@ export default function Hero() {
       {/* Hero Main Content */}
       <div className="mx-auto grid max-w-[1450px] items-center gap-8 px-5 pb-36 pt-16 md:px-8 lg:min-h-[700px] lg:grid-cols-[0.85fr_1.35fr] lg:gap-3 lg:pt-10">
         {/* LEFT CONTENT */}
-        <div className="relative z-20 max-w-[560px]">
+        <div className="relative z-20 max-w-[560px] translate-y-40">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-blue-300/30 bg-[#5f839b] px-4 py-2 text-sm font-semibold text-blue-50 shadow-lg backdrop-blur-md">
             <span className="text-xl">
               <Stars size={19} />
@@ -157,8 +157,8 @@ export default function Hero() {
         </div>
 
         {/* RIGHT 3D CAROUSEL */}
-        <div className="relative mt-8 min-w-0 lg:mt-0">
-          <div className="relative mx-auto h-[430px] w-full max-w-[850px] sm:h-[500px] lg:h-[540px]">
+        <div className="relative mt-8 min-w-0 translate-y-30 lg:mt-0">
+          <div className="relative mx-auto h-[430px] w-full  sm:h-[500px] lg:h-[500px]">
             <div className="absolute inset-0 [perspective:1400px]">
               {slides.map((slide, index) => {
                 let offset = index - active;
@@ -177,7 +177,7 @@ export default function Hero() {
                   <div
                     key={slide.title}
                     onClick={() => setActive(index)}
-                    className={`absolute left-1/2 top-1/2 w-[250px] cursor-pointer overflow-hidden rounded-[22px] border border-white/60 shadow-[0_15px_50px_rgba(0,0,0,0.4)] transition-all duration-700 ease-in-out sm:w-[290px] lg:w-[330px] ${
+                    className={`absolute left-1/2 top-1/2 w-[210px] cursor-pointer overflow-hidden rounded-[32px] border border-white/60 shadow-[0_15px_50px_rgba(0,0,0,0.4)] transition-all duration-700 ease-in-out sm:w-[240px] lg:w-[270px] ${
                       offset !== 0 ? "hidden md:block" : ""
                     }`}
                     style={{
@@ -199,7 +199,7 @@ export default function Hero() {
                     />
 
                     {/* Card Gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#082050]/40 via-transparent to-[#082050]/80" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#263F52]/40 via-transparent to-[#263F52]/80" />
 
                     {/* Card Header */}
                     <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-5 text-white">
@@ -215,19 +215,13 @@ export default function Hero() {
                     </div>
 
                     {/* Card Footer */}
-                    <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-2xl border border-white/40 bg-[#082050]/45 p-4 text-white shadow-xl backdrop-blur-xl">
+                    <div className="absolute bottom-4 left-9 flex w-[200px] h-[50px] items-center justify-center rounded-4xl border border-white/40 bg-[#263F52]/45 p-4 text-white shadow-xl backdrop-blur-xl">
                       <div className="flex items-center gap-3">
                         <GraduationCap size={30} />
                         <p className="max-w-[160px] text-xs font-medium leading-5">
                           {slide.footer}
                         </p>
                       </div>
-
-                      {offset === 0 && (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/80">
-                          <ArrowRight size={21} />
-                        </span>
-                      )}
                     </div>
                   </div>
                 );

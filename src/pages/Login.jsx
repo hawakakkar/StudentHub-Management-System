@@ -98,6 +98,26 @@ const getAllRegisteredUsers = () => {
   return uniqueUsers;
 };
 
+const getBrowserNameFromUA = (userAgent = "") => {
+  if (/edg/i.test(userAgent)) return "Edge";
+  if (/opr|opera/i.test(userAgent)) return "Opera";
+  if (/chrome/i.test(userAgent) && !/edg/i.test(userAgent)) return "Chrome";
+  if (/firefox/i.test(userAgent)) return "Firefox";
+  if (/safari/i.test(userAgent) && !/chrome/i.test(userAgent)) return "Safari";
+
+  return "Unknown Browser";
+};
+
+const getDeviceNameFromUA = (userAgent = "") => {
+  if (/iphone/i.test(userAgent)) return "iPhone";
+  if (/ipad/i.test(userAgent)) return "iPad";
+  if (/android/i.test(userAgent)) return "Android";
+  if (/windows/i.test(userAgent)) return "Windows";
+  if (/macintosh|mac os/i.test(userAgent)) return "Mac";
+  if (/linux/i.test(userAgent)) return "Linux";
+
+  return "Unknown Device";
+};
 const Login = () => {
   const navigate = useNavigate();
   const savedData = getSavedData();
@@ -184,11 +204,67 @@ const Login = () => {
       // Login successful
       if (authenticatedUser) {
         try {
+          const loginTime = new Date().toISOString();
+
+          const sessionId = `session_${Date.now()}_${Math.random()
+            .toString(36)
+            .slice(2, 9)}`;
+
+          const userAgent = navigator.userAgent;
+
           const session = {
             ...authenticatedUser,
             isAuthenticated: true,
-            loginTime: new Date().toISOString(),
+            loginTime,
+            sessionId,
+            userAgent,
           };
+
+          const loginEvent = {
+            id: `login_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+            sessionId,
+            name: authenticatedUser.name,
+            email: authenticatedUser.email,
+            role: authenticatedUser.role,
+            timestamp: loginTime,
+            userAgent,
+            browser: getBrowserNameFromUA(userAgent),
+            device: getDeviceNameFromUA(userAgent),
+            ipAddress: "Not available",
+            status: "Success",
+            success: true,
+            suspicious: false,
+          };
+
+          const loginHistory = JSON.parse(
+            localStorage.getItem("smartEducationLoginHistory") || "[]",
+          );
+
+          loginHistory.unshift(loginEvent);
+
+          localStorage.setItem(
+            "smartEducationLoginHistory",
+            JSON.stringify(loginHistory),
+          );
+
+          const activeSessions = JSON.parse(
+            localStorage.getItem("smartEducationActiveSessions") || "[]",
+          );
+
+          activeSessions.unshift({
+            sessionId,
+            email: authenticatedUser.email,
+            name: authenticatedUser.name,
+            role: authenticatedUser.role,
+            loginTime,
+            userAgent,
+            isActive: true,
+          });
+
+          localStorage.setItem(
+            "smartEducationActiveSessions",
+            JSON.stringify(activeSessions),
+          );
 
           localStorage.setItem(
             "smartEducationSession",
@@ -196,6 +272,9 @@ const Login = () => {
           );
 
           localStorage.setItem("isLoggedIn", "true");
+
+          window.dispatchEvent(new Event("authChange"));
+          window.dispatchEvent(new Event("smartEducationAuthChanged"));
 
           window.dispatchEvent(new Event("authChange"));
 
