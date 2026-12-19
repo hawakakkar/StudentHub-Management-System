@@ -12,6 +12,8 @@ import DepartmentsPrograms from "./pages/admin/DepartmentsPrograms";
 import AcademicYearsSemesters from "./pages/admin/AcademicYearsSemesters";
 
 import MyCourses from "./pages/MyCourses";
+import CourseManagement from "./pages/admin/CourseManagement";
+import CreateUpdateCourse from "./pages/admin/CreateUpdateCourse";
 import Grades from "./pages/Grades";
 import AllUsers from "./pages/admin/AllUsers";
 import CreateUpdateUser from "./pages/admin/CreateUpdateUser";
@@ -70,6 +72,22 @@ function App() {
         element={
           <ProtectedRoute allowedRole="admin">
             <AcademicYearsSemesters />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/courses"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CourseManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/manage-courses"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CreateUpdateCourse />
           </ProtectedRoute>
         }
       />
