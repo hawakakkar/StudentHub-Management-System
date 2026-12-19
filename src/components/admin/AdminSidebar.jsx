@@ -172,12 +172,12 @@ const menuItems = [
       },
       {
         name: "Exam Management",
-        path: "/pages/admin/exams",
+        path: "/pages/admin/exam-management",
         icon: ClipboardCheck,
       },
       {
         name: "Grades & Results",
-        path: "/pages/admin/grades-results",
+        path: "/pages/admin/grade-results",
         icon: ChartBar,
       },
     ],

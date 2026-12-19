@@ -1105,14 +1105,14 @@ const Assignments = () => {
 
         {showModal && (
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#263F52]/50 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100]  flex items-center justify-center overflow-y-auto bg-[#263F52]/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 setShowModal(false);
               }
             }}
           >
-            <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="my-auto w-full max-w-xl max-h-[95vh] overflow-y-auto custom-scrollbar rounded-2xl bg-white shadow-2xl">
               <div className="flex items-center justify-between bg-[#2d526f] px-5 py-4 text-white">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
@@ -1177,9 +1177,9 @@ const Assignments = () => {
                     name="description"
                     value={formData.description}
                     onChange={handleInputChange}
-                    rows={3}
+                    rows={2}
                     placeholder="Assignment description..."
-                    className="w-full resize-none rounded-xl border border-[#dce7ef] px-4 py-3 text-sm outline-none focus:border-[#5f839b]"
+                    className="w-full resize-none rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
                   />
                 </div>
 

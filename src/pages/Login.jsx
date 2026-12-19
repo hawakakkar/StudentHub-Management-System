@@ -330,7 +330,7 @@ const Login = () => {
 
             <div>
               <h1 className="font-serif text-[15px] font-bold tracking-tight text-[#071739] sm:text-[20px] mt-1.5">
-                Edu<span className="text-[#A68868]">Sphere</span>
+                Student<span className="text-[#A68868]">Hub</span>
               </h1>
               <p className="mt-0.2 text-[10px] font-medium tracking-wide text-[#667784] sm:text-[11px]">
                 Learn · Grow · Achieve
