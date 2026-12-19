@@ -163,3 +163,27 @@ a {
     animation: none !important;
   }
 }
+/* Custom Modal Scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #5f839b #edf2f5;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #edf2f5;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #5f839b;
+  border-radius: 10px;
+  border: 2px solid #edf2f5;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #2d526f;
+}

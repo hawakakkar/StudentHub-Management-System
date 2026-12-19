@@ -190,7 +190,7 @@ const Signup = () => {
 
             <div>
               <h1 className="mt-1.5 font-serif text-[15px] font-bold tracking-tight text-[#071739] sm:text-[20px]">
-                Edu<span className="text-[#A68868]">Sphere</span>
+                Student<span className="text-[#A68868]">Hub</span>
               </h1>
 
               <p className="mt-0.2 text-[10px] font-medium tracking-wide text-[#667784] sm:text-[11px]">

@@ -109,6 +109,16 @@ const createId = () => {
   return `user_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 };
 
+// Generate a permanent ID for each student or teacher.
+const createRoleId = (role) => {
+  const prefix = role === "Student" ? "STU" : "TCH";
+
+  return `${prefix}-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 6)
+    .toUpperCase()}`;
+};
+
 const formatDate = (date) => {
   if (!date) return "—";
 
@@ -172,11 +182,48 @@ const getAllUsersFromStorage = () => {
   const teacherList = Array.isArray(teachers) ? teachers : [];
   const adminList = Array.isArray(admins) ? admins : [];
 
+  // Assign permanent IDs to existing students.
+  const updatedStudents = studentList.map((student) => {
+    if (student.studentId) return student;
+
+    return {
+      ...student,
+      studentId: createRoleId("Student"),
+    };
+  });
+
+  // Assign permanent IDs to existing teachers.
+  const updatedTeachers = teacherList.map((teacher) => {
+    if (teacher.teacherId) return teacher;
+
+    return {
+      ...teacher,
+      teacherId: createRoleId("Teacher"),
+    };
+  });
+
+  // Persist generated IDs.
+  if (
+    updatedStudents.some(
+      (student, index) => student.studentId !== studentList[index]?.studentId,
+    )
+  ) {
+    writeJSON(STORAGE_KEYS.students, updatedStudents);
+  }
+
+  if (
+    updatedTeachers.some(
+      (teacher, index) => teacher.teacherId !== teacherList[index]?.teacherId,
+    )
+  ) {
+    writeJSON(STORAGE_KEYS.teachers, updatedTeachers);
+  }
+
   const users = [
-    ...studentList.map((user, index) =>
+    ...updatedStudents.map((user, index) =>
       normalizeUser(user, "Student", STORAGE_KEYS.students, index),
     ),
-    ...teacherList.map((user, index) =>
+    ...updatedTeachers.map((user, index) =>
       normalizeUser(user, "Teacher", STORAGE_KEYS.teachers, index),
     ),
     ...adminList.map((user, index) =>
@@ -215,6 +262,7 @@ const AllUsers = () => {
     session.role?.toLowerCase() === "admin" &&
     session.email?.trim().toLowerCase() ===
       ADMIN_ACCOUNT.email.trim().toLowerCase();
+
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
@@ -268,7 +316,10 @@ const AllUsers = () => {
       const matchesSearch =
         !query ||
         user.name.toLowerCase().includes(query) ||
-        user.email.toLowerCase().includes(query);
+        user.email.toLowerCase().includes(query) ||
+        String(user.studentId || user.teacherId || "")
+          .toLowerCase()
+          .includes(query);
 
       const matchesRole = roleFilter === "All" || user.role === roleFilter;
 
@@ -338,6 +389,18 @@ const AllUsers = () => {
       role: updates.role,
       updatedAt: new Date().toISOString(),
     };
+
+    // Preserve role-specific ID when role stays the same.
+    if (updates.role === "Student") {
+      updatedUser.studentId = originalUser.studentId || createRoleId("Student");
+      delete updatedUser.teacherId;
+    } else if (updates.role === "Teacher") {
+      updatedUser.teacherId = originalUser.teacherId || createRoleId("Teacher");
+      delete updatedUser.studentId;
+    } else {
+      delete updatedUser.studentId;
+      delete updatedUser.teacherId;
+    }
 
     // Same role: update the existing record.
     if (oldKey === newKey) {
@@ -491,6 +554,15 @@ const AllUsers = () => {
         fullName: name,
         email,
         role: formData.role,
+
+        ...(formData.role === "Student" && {
+          studentId: createRoleId("Student"),
+        }),
+
+        ...(formData.role === "Teacher" && {
+          teacherId: createRoleId("Teacher"),
+        }),
+
         status: formData.status,
         isActive: formData.status === "Active",
         createdAt: new Date().toISOString(),
@@ -731,10 +803,11 @@ const AllUsers = () => {
 
           {/* Table */}
           <div className="overflow-x-auto px-5 pb-2">
-            <table className="w-full min-w-[850px] border-collapse text-left">
+            <table className="w-full min-w-[950px] border-collapse text-left">
               <thead>
                 <tr className="bg-[#EDF4F8] text-xs font-semibold text-[#2d526f]">
                   <th className="rounded-l-xl px-4 py-4">User</th>
+                  <th className="px-4 py-4">User ID</th>
                   <th className="px-4 py-4">Role</th>
                   <th className="px-4 py-4">Email</th>
                   <th className="px-4 py-4">Joined</th>
@@ -761,6 +834,16 @@ const AllUsers = () => {
                           {user.name}
                         </span>
                       </div>
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <span className="rounded-lg bg-[#EDF4F8] px-3 py-2 text-xs font-semibold text-[#2d526f]">
+                        {user.role === "Student"
+                          ? user.studentId || "—"
+                          : user.role === "Teacher"
+                            ? user.teacherId || "—"
+                            : "—"}
+                      </span>
                     </td>
 
                     <td className="px-4 py-4">
@@ -837,7 +920,7 @@ const AllUsers = () => {
 
                 {paginatedUsers.length === 0 && (
                   <tr>
-                    <td colSpan="6" className="px-4 py-16 text-center">
+                    <td colSpan="7" className="px-4 py-16 text-center">
                       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EDF4F8] text-2xl text-[#5f839b]">
                         <FaUsers />
                       </div>
@@ -1061,6 +1144,22 @@ const AllUsers = () => {
                       {selectedUser.role}
                     </span>
                   </div>
+
+                  {(selectedUser.role === "Student" ||
+                    selectedUser.role === "Teacher") && (
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="text-[#8295A3]">
+                        {selectedUser.role === "Student"
+                          ? "Student ID"
+                          : "Teacher ID"}
+                      </span>
+                      <span className="font-semibold text-[#2d526f]">
+                        {selectedUser.role === "Student"
+                          ? selectedUser.studentId || "—"
+                          : selectedUser.teacherId || "—"}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="text-[#8295A3]">Status</span>

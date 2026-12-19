@@ -19,6 +19,10 @@ import ModulesLessons from "./pages/admin/ModulesLessons";
 import LearningResources from "./pages/admin/LearningResources";
 import Assignments from "./pages/admin/Assignments";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import ExamCategoriesQuestions from "./pages/admin/ExamCategoriesQuestions";
+import ExamManagement from "./pages/admin/ExamManagement";
+import GradeResults from "./pages/admin/GradeResults";
+
 import "./App.css";
 
 function App() {
@@ -64,6 +68,12 @@ function App() {
         element={<LearningResources />}
       />
       <Route path="/pages/admin/assignments" element={<Assignments />} />
+      <Route
+        path="/pages/admin/exam-questions"
+        element={<ExamCategoriesQuestions />}
+      />
+      <Route path="/pages/admin/exam-management" element={<ExamManagement />} />
+      <Route path="/pages/admin/grade-results" element={<GradeResults />} />
 
       {/* Student Pages */}
       <Route
