@@ -16,6 +16,8 @@ import CourseManagement from "./pages/admin/CourseManagement";
 import CreateUpdateCourse from "./pages/admin/CreateUpdateCourse";
 import Grades from "./pages/Grades";
 import AllUsers from "./pages/admin/AllUsers";
+import CourseUsers from "./pages/admin/CourseUsers";
+import CourseEnrollmentRequests from "./pages/admin/CourseEnrollmentRequests";
 import CreateUpdateUser from "./pages/admin/CreateUpdateUser";
 import RolePermissions from "./pages/admin/RolePermissions";
 import AccessLogs from "./pages/admin/AccessLogs";
@@ -88,6 +90,22 @@ function App() {
         element={
           <ProtectedRoute allowedRole="admin">
             <CreateUpdateCourse />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/course-users"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CourseUsers />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/course-enrollment"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CourseEnrollmentRequests />
           </ProtectedRoute>
         }
       />
