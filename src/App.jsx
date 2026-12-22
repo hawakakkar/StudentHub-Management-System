@@ -10,7 +10,7 @@ import SystemAnalytics from "./pages/admin/SystemAnalytics";
 import ActivityOverview from "./pages/admin/ActivityOverview";
 import DepartmentsPrograms from "./pages/admin/DepartmentsPrograms";
 import AcademicYearsSemesters from "./pages/admin/AcademicYearsSemesters";
-
+import ClassesSubjects from "./pages/admin/ClassesSubjects";
 import MyCourses from "./pages/MyCourses";
 import CourseManagement from "./pages/admin/CourseManagement";
 import CreateUpdateCourse from "./pages/admin/CreateUpdateCourse";
@@ -74,6 +74,14 @@ function App() {
         element={
           <ProtectedRoute allowedRole="admin">
             <AcademicYearsSemesters />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/classes-subjects"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ClassesSubjects />
           </ProtectedRoute>
         }
       />
