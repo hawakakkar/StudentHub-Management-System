@@ -147,3 +147,113 @@ export const INITIAL_SEMESTERS = [
     status: "Planned",
   },
 ];
+
+export const STORAGE_KEYS_CLASSES = {
+  classes: "smartEducationClasses",
+  subjects: "smartEducationSubjects",
+  activities: "smartEducationClassActivities",
+};
+
+export const INITIAL_CLASSES = [
+  {
+    id: 1,
+    name: "CS-101",
+    department: "Computer Science",
+    level: "Beginner",
+    students: 320,
+    status: "Active",
+  },
+  {
+    id: 2,
+    name: "Math-101",
+    department: "Mathematics",
+    level: "Beginner",
+    students: 280,
+    status: "Active",
+  },
+  {
+    id: 3,
+    name: "ENG-101",
+    department: "English Language",
+    level: "Beginner",
+    students: 250,
+    status: "Active",
+  },
+  {
+    id: 4,
+    name: "BUS-201",
+    department: "Business Administration",
+    level: "Intermediate",
+    students: 220,
+    status: "Active",
+  },
+  {
+    id: 5,
+    name: "PSY-201",
+    department: "Psychology",
+    level: "Intermediate",
+    students: 190,
+    status: "Inactive",
+  },
+];
+
+export const INITIAL_SUBJECTS = [
+  {
+    id: 1,
+    name: "Programming",
+    department: "Computer Science",
+    credits: 3,
+    status: "Active",
+  },
+  {
+    id: 2,
+    name: "Data Structures",
+    department: "Computer Science",
+    credits: 3,
+    status: "Active",
+  },
+  {
+    id: 3,
+    name: "Calculus I",
+    department: "Mathematics",
+    credits: 3,
+    status: "Active",
+  },
+  {
+    id: 4,
+    name: "Business Management",
+    department: "Business Administration",
+    credits: 3,
+    status: "Active",
+  },
+  {
+    id: 5,
+    name: "General Psychology",
+    department: "Psychology",
+    credits: 3,
+    status: "Active",
+  },
+];
+
+export const INITIAL_CLASS_ACTIVITIES = [
+  {
+    id: 1,
+    text: "New class CS-301 added",
+    time: "2 hours ago",
+  },
+  {
+    id: 2,
+    text: "Subject Machine Learning updated",
+    time: "3 hours ago",
+  },
+  {
+    id: 3,
+    text: "Class Math-201 archived",
+    time: "5 hours ago",
+  },
+  {
+    id: 4,
+    text: "New subject Web Development added",
+    time: "1 day ago",
+  },
+];
