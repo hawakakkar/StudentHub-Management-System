@@ -22,7 +22,13 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ExamCategoriesQuestions from "./pages/admin/ExamCategoriesQuestions";
 import ExamManagement from "./pages/admin/ExamManagement";
 import GradeResults from "./pages/admin/GradeResults";
-
+import CourseProgress from "./pages/admin/CourseProgress";
+import ProgressReports from "./pages/admin/ProgressReports";
+import Attendance from "./pages/admin/Attendance";
+import TransactionsPayments from "./pages/admin/TransactionsPayments";
+import FeesInvoices from "./pages/admin/FeesInvoices";
+import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
+import CommentQA from "./pages/admin/CommentQA";
 import "./App.css";
 
 function App() {
@@ -74,6 +80,22 @@ function App() {
       />
       <Route path="/pages/admin/exam-management" element={<ExamManagement />} />
       <Route path="/pages/admin/grade-results" element={<GradeResults />} />
+      <Route path="/pages/admin/course-progress" element={<CourseProgress />} />
+      <Route
+        path="/pages/admin/progress-reports"
+        element={<ProgressReports />}
+      />
+      <Route path="/pages/admin/attendance" element={<Attendance />} />
+      <Route
+        path="/pages/admin/transactions-payments"
+        element={<TransactionsPayments />}
+      />
+      <Route path="/pages/admin/fees-invoices" element={<FeesInvoices />} />
+      <Route
+        path="/pages/admin/discounts-refunds"
+        element={<DiscountsRefunds />}
+      />
+      <Route path="/pages/admin/comment-qa" element={<CommentQA />} />
 
       {/* Student Pages */}
       <Route
