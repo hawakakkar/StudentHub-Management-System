@@ -209,7 +209,7 @@ const menuItems = [
     children: [
       {
         name: "Transactions & Payments",
-        path: "/pages/admin/transactions",
+        path: "/pages/admin/transactions-payments",
         icon: Wallet,
       },
       {
@@ -230,7 +230,7 @@ const menuItems = [
     children: [
       {
         name: "Comments & Q&A",
-        path: "/pages/admin/comments-qa",
+        path: "/pages/admin/comment-qa",
         icon: MessageSquare,
       },
       {

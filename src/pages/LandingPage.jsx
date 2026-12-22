@@ -2,6 +2,7 @@ import Navbar from "../components/landing/Navbar";
 import Hero from "../components/landing/Hero";
 import Features from "../components/landing/Features";
 import About from "../components/landing/About";
+import Courses from "../components/landing/Courses";
 import Feedback from "../components/landing/Feedback";
 import Contact from "../components/landing/Contact";
 import Footer from "../components/landing/Footer";
@@ -34,6 +35,7 @@ export default function LandingPage() {
       <Features />
 
       <About />
+      <Courses />
       <Feedback />
 
       <Contact />
