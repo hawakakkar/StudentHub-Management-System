@@ -8,6 +8,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   MENUS_KEY,
   PAGES_KEY,
+  PAGES_TRASH_KEY,
   SITE_SETTINGS_KEY,
   readWebsiteData,
   writeWebsiteData,
@@ -30,25 +31,9 @@ import {
   Trash2,
   RefreshCw,
   FolderOpen,
+  RotateCcw,
+  AlertTriangle,
 } from "lucide-react";
-
-const CHART_6M = [
-  { label: "Jan", value: 12 },
-  { label: "Feb", value: 16 },
-  { label: "Mar", value: 19 },
-  { label: "Apr", value: 19 },
-  { label: "May", value: 21 },
-  { label: "Jun", value: 24 },
-];
-
-const CHART_12M = [
-  { label: "Jul", value: 6 },
-  { label: "Sep", value: 10 },
-  { label: "Nov", value: 14 },
-  { label: "Jan", value: 17 },
-  { label: "Mar", value: 20 },
-  { label: "Jun", value: 24 },
-];
 
 const MenusPages = () => {
   const navigate = useNavigate();
@@ -61,6 +46,9 @@ const MenusPages = () => {
   );
   const [settings, setSettings] = useState(() =>
     readWebsiteData(SITE_SETTINGS_KEY, DEFAULT_SITE_SETTINGS),
+  );
+  const [trash, setTrash] = useState(() =>
+    readWebsiteData(PAGES_TRASH_KEY, []),
   );
 
   const [range, setRange] = useState("6m");
@@ -86,6 +74,8 @@ const MenusPages = () => {
   const [newMenuLocation, setNewMenuLocation] = useState("Header");
 
   const [openSettingsModal, setOpenSettingsModal] = useState(false);
+  const [openTrashModal, setOpenTrashModal] = useState(false);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState(null);
 
   useEffect(() => {
     writeWebsiteData(PAGES_KEY, pages);
@@ -99,13 +89,32 @@ const MenusPages = () => {
     writeWebsiteData(SITE_SETTINGS_KEY, settings);
   }, [settings]);
 
+  useEffect(() => {
+    writeWebsiteData(PAGES_TRASH_KEY, trash);
+  }, [trash]);
+
   const publishedCount = pages.filter((p) => p.status === "Published").length;
   const draftCount = pages.filter((p) => p.status === "Draft").length;
 
-  const baseChart = range === "6m" ? CHART_6M : CHART_12M;
-  const chartPoints = baseChart.map((item, idx) =>
-    idx === baseChart.length - 1 ? { ...item, value: pages.length } : item,
-  );
+  const currentTotal = pages.length;
+  const chartPoints =
+    range === "6m"
+      ? [
+          { label: "Jan", value: Math.max(2, currentTotal - 5) },
+          { label: "Feb", value: Math.max(3, currentTotal - 4) },
+          { label: "Mar", value: Math.max(4, currentTotal - 2) },
+          { label: "Apr", value: Math.max(4, currentTotal - 2) },
+          { label: "May", value: Math.max(5, currentTotal - 1) },
+          { label: "Jun", value: currentTotal },
+        ]
+      : [
+          { label: "Jul", value: Math.max(1, currentTotal - 7) },
+          { label: "Sep", value: Math.max(2, currentTotal - 6) },
+          { label: "Nov", value: Math.max(3, currentTotal - 4) },
+          { label: "Jan", value: Math.max(4, currentTotal - 3) },
+          { label: "Mar", value: Math.max(5, currentTotal - 1) },
+          { label: "Jun", value: currentTotal },
+        ];
 
   const filteredPages = pages.filter(
     (p) =>
@@ -203,9 +212,46 @@ const MenusPages = () => {
     setRowMenuId(null);
   };
 
-  const deletePage = (id) => {
-    setPages(pages.filter((p) => p.id !== id));
+  const askDeletePage = (pageItem) => {
     setRowMenuId(null);
+    setConfirmDeleteItem({ itemType: "page", data: pageItem });
+  };
+
+  const askDeleteMenu = (menuItem) => {
+    setConfirmDeleteItem({ itemType: "menu", data: menuItem });
+  };
+
+  const confirmMoveToTrash = () => {
+    if (!confirmDeleteItem) return;
+    const { itemType, data } = confirmDeleteItem;
+    const deletedAt = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    });
+
+    setTrash([{ trashId: Date.now(), itemType, data, deletedAt }, ...trash]);
+
+    if (itemType === "page") {
+      setPages(pages.filter((p) => p.id !== data.id));
+    } else {
+      setMenus(menus.filter((m) => m.id !== data.id));
+    }
+
+    setConfirmDeleteItem(null);
+  };
+
+  const restoreFromTrash = (entry) => {
+    if (entry.itemType === "page") {
+      setPages([entry.data, ...pages]);
+    } else {
+      setMenus([...menus, entry.data]);
+    }
+    setTrash(trash.filter((t) => t.trashId !== entry.trashId));
+  };
+
+  const deleteForever = (trashId) => {
+    setTrash(trash.filter((t) => t.trashId !== trashId));
   };
 
   const handleAddMenu = (e) => {
@@ -233,20 +279,20 @@ const MenusPages = () => {
     );
   };
 
-  const deleteMenu = (id) => {
-    setMenus(menus.filter((m) => m.id !== id));
-  };
-
   const handleSaveSettings = (e) => {
     e.preventDefault();
     writeWebsiteData(SITE_SETTINGS_KEY, settings);
     setOpenSettingsModal(false);
   };
 
-  const maxChartVal = Math.max(...chartPoints.map((p) => p.value), 25);
+  const maxChartVal = Math.max(...chartPoints.map((p) => p.value), 15);
+  const step = Math.ceil(maxChartVal / 5);
+  const yTicks = [0, step, step * 2, step * 3, step * 4, step * 5];
+  const topAxisVal = step * 5;
+
   const svgCoords = chartPoints.map((pt, i) => {
     const x = 35 + i * 95;
-    const y = 135 - (pt.value / maxChartVal) * 105;
+    const y = 135 - (pt.value / topAxisVal) * 105;
     return { ...pt, x, y };
   });
   const polylinePoints = svgCoords.map((p) => `${p.x},${p.y}`).join(" ");
@@ -359,8 +405,8 @@ const MenusPages = () => {
                   </linearGradient>
                 </defs>
 
-                {[0, 5, 10, 15, 20, 25].map((tick) => {
-                  const y = 135 - (tick / 25) * 105;
+                {yTicks.map((tick) => {
+                  const y = 135 - (tick / topAxisVal) * 105;
                   return (
                     <g key={tick}>
                       <line
@@ -624,7 +670,7 @@ const MenusPages = () => {
                             </button>
                             <button
                               type="button"
-                              onClick={() => deletePage(item.id)}
+                              onClick={() => askDeletePage(item)}
                               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[#A65A5A] hover:bg-[#F3E6E6]/60"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -649,7 +695,7 @@ const MenusPages = () => {
             <button
               type="button"
               onClick={openCreatePage}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2.5 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
             >
               <Plus className="h-4 w-4" />
               Add New Page
@@ -658,7 +704,7 @@ const MenusPages = () => {
             <button
               type="button"
               onClick={() => setOpenMenuModal(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2.5 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
             >
               <List className="h-4 w-4" />
               Manage Menus
@@ -667,23 +713,144 @@ const MenusPages = () => {
             <button
               type="button"
               onClick={() => setOpenSettingsModal(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2.5 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
             >
               <Settings className="h-4 w-4" />
               Edit Website Settings
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2.5 text-[12px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
-            >
-              <ExternalLink className="h-4 w-4" />
-              View Website
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2 text-[11px] font-semibold text-[#345A70] hover:bg-[#EAF0F2]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                View Site
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOpenTrashModal(true)}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#F3E6E6] bg-[#F3E6E6]/40 py-2 text-[11px] font-semibold text-[#A65A5A] hover:bg-[#F3E6E6]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Trash ({trash.length})
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      {confirmDeleteItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071739]/45 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <div className="mb-3 flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3E6E6] text-[#A65A5A]">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-[15px] font-bold text-[#071739]">
+                  Confirm Deletion
+                </h3>
+                <p className="text-[11px] text-[#71808B]">
+                  Are you sure you want to delete this{" "}
+                  {confirmDeleteItem.itemType}?
+                </p>
+              </div>
+            </div>
+
+            <p className="rounded-xl bg-[#FAFBFA] p-3 text-[12px] text-[#486382]">
+              <strong className="text-[#071739]">
+                {confirmDeleteItem.itemType === "page"
+                  ? confirmDeleteItem.data.title
+                  : confirmDeleteItem.data.name}
+              </strong>{" "}
+              will be moved to Trash and removed from the live website until
+              restored.
+            </p>
+
+            <div className="mt-4 flex justify-end gap-2 text-[12px]">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteItem(null)}
+                className="rounded-xl border border-[#E9E9E5] px-4 py-2 font-semibold text-[#486382]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmMoveToTrash}
+                className="rounded-xl bg-[#A65A5A] px-4 py-2 font-semibold text-white hover:opacity-90"
+              >
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {openTrashModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071739]/40 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
+            <div className="mb-4 flex items-center justify-between border-b border-[#E9E9E5] pb-3">
+              <h3 className="flex items-center gap-2 text-[16px] font-bold text-[#071739]">
+                <Trash2 className="h-4 w-4 text-[#A65A5A]" />
+                Deleted Pages & Menus ({trash.length})
+              </h3>
+              <button type="button" onClick={() => setOpenTrashModal(false)}>
+                <X className="h-4 w-4 text-[#71808B]" />
+              </button>
+            </div>
+
+            {trash.length === 0 ? (
+              <p className="py-8 text-center text-[12px] text-[#71808B]">
+                Trash is empty. Deleted pages and menus will appear here.
+              </p>
+            ) : (
+              <div className="max-h-80 space-y-2 overflow-y-auto text-[12px]">
+                {trash.map((entry) => (
+                  <div
+                    key={entry.trashId}
+                    className="flex items-center justify-between rounded-xl border border-[#F0F3F4] px-3 py-2.5"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#071739]">
+                        {entry.itemType === "page"
+                          ? entry.data.title
+                          : entry.data.name}
+                      </p>
+                      <p className="text-[10px] text-[#71808B]">
+                        {entry.itemType === "page"
+                          ? `Page (${entry.data.url})`
+                          : `Menu (${entry.data.location})`}{" "}
+                        • Deleted on {entry.deletedAt}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => restoreFromTrash(entry)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#E3F1E8] px-2.5 py-1 text-[11px] font-semibold text-[#3D7A58] hover:bg-[#3D7A58] hover:text-white"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteForever(entry.trashId)}
+                        className="rounded-lg bg-[#F3E6E6] px-2.5 py-1 text-[11px] font-semibold text-[#A65A5A] hover:bg-[#A65A5A] hover:text-white"
+                      >
+                        Delete Forever
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {openPageModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071739]/40 p-4">
@@ -889,7 +1056,10 @@ const MenusPages = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteMenu(m.id)}
+                      onClick={() => {
+                        setOpenMenuModal(false);
+                        askDeleteMenu(m);
+                      }}
                       className="text-[#A65A5A] hover:opacity-75"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
