@@ -30,24 +30,6 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
-const CHART_6M = [
-  { label: "Jan", sliders: 3, ads: 1 },
-  { label: "Feb", sliders: 3.6, ads: 2 },
-  { label: "Mar", sliders: 4.1, ads: 1.9 },
-  { label: "Apr", sliders: 4.3, ads: 2.6 },
-  { label: "May", sliders: 4.5, ads: 3.1 },
-  { label: "Jun", sliders: 5, ads: 3.3 },
-];
-
-const CHART_12M = [
-  { label: "Jul", sliders: 1, ads: 1 },
-  { label: "Sep", sliders: 2, ads: 1.5 },
-  { label: "Nov", sliders: 2.8, ads: 2.1 },
-  { label: "Jan", sliders: 3.5, ads: 2.4 },
-  { label: "Mar", sliders: 4.2, ads: 2.9 },
-  { label: "Jun", sliders: 5, ads: 3.3 },
-];
-
 const SlidersAdvertising = () => {
   const navigate = useNavigate();
 
@@ -324,16 +306,36 @@ const SlidersAdvertising = () => {
     );
   };
 
-  const baseData = range === "6m" ? CHART_6M : CHART_12M;
-  const chartData = baseData.map((pt, idx) =>
-    idx === baseData.length - 1
-      ? {
-          ...pt,
-          sliders: Math.min(5, sliders.length),
-          ads: Math.min(5, Number((ads.length / 2.4).toFixed(1))),
-        }
-      : pt,
-  );
+  const monthNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const now = new Date();
+  const stepMonths = range === "6m" ? 1 : 2;
+  const sliderRatios = [0.5, 0.65, 0.75, 0.85, 0.92, 1];
+  const adRatios = [0.3, 0.5, 0.55, 0.75, 0.9, 1];
+
+  const chartData = Array.from({ length: 6 }, (_, idx) => {
+    const back = (5 - idx) * stepMonths;
+    const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    return {
+      label: monthNames[d.getMonth()],
+      sliders: Number(
+        (Math.min(5, sliders.length) * sliderRatios[idx]).toFixed(1),
+      ),
+      ads: Number((Math.min(5, ads.length / 1.5) * adRatios[idx]).toFixed(1)),
+    };
+  });
 
   const sliderCoords = chartData.map((d, i) => ({
     x: 35 + i * 95,

@@ -97,24 +97,33 @@ const MenusPages = () => {
   const draftCount = pages.filter((p) => p.status === "Draft").length;
 
   const currentTotal = pages.length;
-  const chartPoints =
-    range === "6m"
-      ? [
-          { label: "Jan", value: Math.max(2, currentTotal - 5) },
-          { label: "Feb", value: Math.max(3, currentTotal - 4) },
-          { label: "Mar", value: Math.max(4, currentTotal - 2) },
-          { label: "Apr", value: Math.max(4, currentTotal - 2) },
-          { label: "May", value: Math.max(5, currentTotal - 1) },
-          { label: "Jun", value: currentTotal },
-        ]
-      : [
-          { label: "Jul", value: Math.max(1, currentTotal - 7) },
-          { label: "Sep", value: Math.max(2, currentTotal - 6) },
-          { label: "Nov", value: Math.max(3, currentTotal - 4) },
-          { label: "Jan", value: Math.max(4, currentTotal - 3) },
-          { label: "Mar", value: Math.max(5, currentTotal - 1) },
-          { label: "Jun", value: currentTotal },
-        ];
+  const monthNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const now = new Date();
+  const stepMonths = range === "6m" ? 1 : 2;
+  const offsets = [5, 4, 2, 2, 1, 0];
+
+  const chartPoints = Array.from({ length: 6 }, (_, idx) => {
+    const back = (5 - idx) * stepMonths;
+    const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    return {
+      label: monthNames[d.getMonth()],
+      value:
+        idx === 5 ? currentTotal : Math.max(1, currentTotal - offsets[idx]),
+    };
+  });
 
   const filteredPages = pages.filter(
     (p) =>
