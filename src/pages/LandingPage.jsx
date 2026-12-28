@@ -6,12 +6,15 @@ import Courses from "../components/landing/Courses";
 import Feedback from "../components/landing/Feedback";
 import Contact from "../components/landing/Contact";
 import Footer from "../components/landing/Footer";
+import LandingAdsBanner from "../components/landing/LandingAdsBanner";
 
 import background from "../assets/Hero-images/background.jpg";
 
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-white font-sans">
+      <LandingAdsBanner />
+
       {/* Navbar and Hero Background */}
       <div className="relative">
         {/* Background Image */}

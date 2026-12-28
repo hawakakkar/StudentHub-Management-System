@@ -30,6 +30,7 @@ import ExamCategoriesQuestions from "./pages/admin/ExamCategoriesQuestions";
 import ExamManagement from "./pages/admin/ExamManagement";
 import GradeResults from "./pages/admin/GradeResults";
 import MenusPages from "./pages/admin/MenusPages";
+import SlidersAdvertising from "./pages/admin/SlidersAdvertising";
 import CourseProgress from "./pages/admin/CourseProgress";
 import ProgressReports from "./pages/admin/ProgressReports";
 import Attendance from "./pages/admin/Attendance";
@@ -130,6 +131,14 @@ function App() {
         element={
           <ProtectedRoute allowedRole="admin">
             <MenusPages />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/sliders-advertising"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <SlidersAdvertising />
           </ProtectedRoute>
         }
       />
