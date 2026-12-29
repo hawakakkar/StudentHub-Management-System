@@ -1,6 +1,7 @@
 export const PAGES_KEY = "smartEducationWebsitePages";
 export const MENUS_KEY = "smartEducationWebsiteMenus";
 export const SITE_SETTINGS_KEY = "smartEducationWebsiteSettings";
+export const PAGES_TRASH_KEY = "smartEducationWebsitePagesTrash";
 
 export const DEFAULT_SITE_SETTINGS = {
   siteTitle: "EduSphere",
@@ -109,7 +110,7 @@ export const readWebsiteData = (key, fallback) => {
     }
     const parsed = JSON.parse(raw);
     if (Array.isArray(fallback)) {
-      return Array.isArray(parsed) && parsed.length ? parsed : fallback;
+      return Array.isArray(parsed) ? parsed : fallback;
     }
     return parsed && typeof parsed === "object" ? parsed : fallback;
   } catch {

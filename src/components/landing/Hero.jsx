@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import campus from "../../assets/Hero-images/campus.jpg";
-import library from "../../assets/Hero-images/library.jpg";
-import smartLearning from "../../assets/Hero-images/smartLearning.jpg";
-import studentLife from "../../assets/Hero-images/studentLife.jpg";
-import teachers from "../../assets/Hero-images/teachers.jpg";
+import {
+  DEFAULT_SLIDERS,
+  SLIDERS_KEY,
+  loadItems,
+} from "../admin/website/slidersStorage";
 
 import {
   ArrowRight,
@@ -13,51 +14,8 @@ import {
   ChevronRight,
   MapPin,
   GraduationCap,
-  Users,
-  BookOpen,
-  TrendingUp,
   Stars,
 } from "lucide-react";
-
-const slides = [
-  {
-    title: "Our Campus",
-    subtitle: "Build Your Future",
-    footer: "Modern Campus",
-    image: campus,
-  },
-  {
-    title: "Library",
-    subtitle: "Knowledge Hub",
-    footer: "Discover Knowledge",
-    image: library,
-  },
-  {
-    title: "Student Life",
-    subtitle: "Be Part of Us",
-    footer: "Create Your Memories",
-    image: studentLife,
-  },
-  {
-    title: "Smart Learning",
-    subtitle: "Online & Offline",
-    footer: "Learn Without Limits",
-    image: smartLearning,
-  },
-  {
-    title: "Our Teachers",
-    subtitle: "Expert Guidance",
-    footer: "Learn From The Best",
-    image: teachers,
-  },
-];
-
-const statistics = [
-  { number: "10K+", label: "Happy Students", icon: Users },
-  { number: "2K+", label: "Teachers", icon: GraduationCap },
-  { number: "1.5K+", label: "Courses", icon: BookOpen },
-  { number: "98%", label: "Satisfaction", icon: TrendingUp },
-];
 
 const avatars = [
   "photo-1500648767791-00dcc994a43e",
@@ -67,22 +25,53 @@ const avatars = [
 ];
 
 export default function Hero() {
+  const [slides, setSlides] = useState([]);
   const [active, setActive] = useState(0);
 
-  // Automatic slider
   useEffect(() => {
+    const syncSlides = () => {
+      const stored = loadItems(SLIDERS_KEY, DEFAULT_SLIDERS);
+      const activeOnly = stored
+        .filter((s) => s.status === "Active")
+        .sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder))
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          subtitle: s.subtitle || "Build Your Future",
+          footer: s.footer || s.buttonText || "Discover Knowledge",
+          image: s.image || campus,
+        }));
+
+      setSlides(activeOnly.length ? activeOnly : DEFAULT_SLIDERS);
+      setActive(0);
+    };
+
+    syncSlides();
+    window.addEventListener("storage", syncSlides);
+    window.addEventListener("websiteSlidersChange", syncSlides);
+
+    return () => {
+      window.removeEventListener("storage", syncSlides);
+      window.removeEventListener("websiteSlidersChange", syncSlides);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (slides.length <= 1) return;
     const timer = setInterval(() => {
       setActive((prev) => (prev + 1) % slides.length);
     }, 4500);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [slides.length]);
 
   const nextSlide = () => {
+    if (!slides.length) return;
     setActive((prev) => (prev + 1) % slides.length);
   };
 
   const prevSlide = () => {
+    if (!slides.length) return;
     setActive((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
@@ -91,9 +80,7 @@ export default function Hero() {
       id="home"
       className="relative isolate min-h-[780px] overflow-hidden bg-transparent text-white"
     >
-      {/* Hero Main Content */}
       <div className="mx-auto grid max-w-[1450px] items-center gap-8 px-5 pb-36 pt-16 md:px-8 lg:min-h-[700px] lg:grid-cols-[0.85fr_1.35fr] lg:gap-3 lg:pt-10">
-        {/* LEFT CONTENT */}
         <div className="relative z-20 max-w-[560px] translate-y-40">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-blue-300/30 bg-[#5f839b] px-4 py-2 text-sm font-semibold text-blue-50 shadow-lg backdrop-blur-md">
             <span className="text-xl">
@@ -114,7 +101,6 @@ export default function Hero() {
             with the power of modern technology and AI.
           </p>
 
-          {/* All Buttons */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
               to="./pages/Dashboard"
@@ -135,7 +121,6 @@ export default function Hero() {
             </a>
           </div>
 
-          {/* Trusted Students */}
           <div className="mt-9 flex items-center gap-4">
             <div className="flex -space-x-3">
               {avatars.map((photo, index) => (
@@ -156,52 +141,48 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* RIGHT 3D CAROUSEL */}
         <div className="relative mt-8 min-w-0 translate-y-30 lg:mt-0">
-          <div className="relative mx-auto h-[430px] w-full  sm:h-[500px] lg:h-[500px]">
+          <div className="relative mx-auto h-[430px] w-full sm:h-[500px] lg:h-[500px]">
             <div className="absolute inset-0 [perspective:1400px]">
               {slides.map((slide, index) => {
                 let offset = index - active;
 
-                if (offset > 2) offset -= slides.length;
-                if (offset < -2) offset += slides.length;
+                if (slides.length > 2) {
+                  if (offset > 2) offset -= slides.length;
+                  if (offset < -2) offset += slides.length;
+                }
 
                 const distance = Math.abs(offset);
-
                 const scale = distance === 0 ? 1 : distance === 1 ? 0.87 : 0.74;
-
                 const opacity =
                   distance === 0 ? 1 : distance === 1 ? 0.88 : 0.7;
 
                 return (
                   <div
-                    key={slide.title}
+                    key={slide.id || slide.title}
                     onClick={() => setActive(index)}
                     className={`absolute left-1/2 top-1/2 w-[210px] cursor-pointer overflow-hidden rounded-[32px] border border-white/60 shadow-[0_15px_50px_rgba(0,0,0,0.4)] transition-all duration-700 ease-in-out sm:w-[240px] lg:w-[270px] ${
                       offset !== 0 ? "hidden md:block" : ""
                     }`}
                     style={{
                       height: "min(450px, 88%)",
-                      transform: `translate(-50%, -50%) translateX(${offset * 165}px) scale(${scale}) rotateY(${
-                        offset * -10
-                      }deg)`,
+                      transform: `translate(-50%, -50%) translateX(${
+                        offset * 165
+                      }px) scale(${scale}) rotateY(${offset * -10}deg)`,
                       opacity,
                       zIndex: 10 - distance,
                       filter:
                         distance === 0 ? "brightness(1)" : "brightness(0.8)",
                     }}
                   >
-                    {/* Card Image */}
                     <img
                       src={slide.image}
                       alt={slide.title}
                       className="absolute inset-0 h-full w-full object-cover"
                     />
 
-                    {/* Card Gradient */}
                     <div className="absolute inset-0 bg-gradient-to-b from-[#263F52]/40 via-transparent to-[#263F52]/80" />
 
-                    {/* Card Header */}
                     <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-5 text-white">
                       <div>
                         <div className="flex items-center gap-2 text-lg font-bold">
@@ -214,8 +195,7 @@ export default function Hero() {
                       </div>
                     </div>
 
-                    {/* Card Footer */}
-                    <div className="absolute bottom-4 left-9 flex w-[200px] h-[50px] items-center justify-center rounded-4xl border border-white/40 bg-[#263F52]/45 p-4 text-white shadow-xl backdrop-blur-xl">
+                    <div className="absolute bottom-4 left-9 flex h-[50px] w-[200px] items-center justify-center rounded-4xl border border-white/40 bg-[#263F52]/45 p-4 text-white shadow-xl backdrop-blur-xl">
                       <div className="flex items-center gap-3">
                         <GraduationCap size={30} />
                         <p className="max-w-[160px] text-xs font-medium leading-5">
@@ -229,7 +209,6 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Thumbnail Navigation */}
           <div className="relative z-30 mx-auto -mt-2 flex max-w-[740px] items-center justify-between gap-2 rounded-full border border-white/40 bg-white/15 px-3 py-3 shadow-xl backdrop-blur-xl sm:px-5">
             <button
               onClick={prevSlide}
@@ -242,7 +221,7 @@ export default function Hero() {
             <div className="flex flex-1 items-center justify-around gap-1 sm:gap-3">
               {slides.map((slide, index) => (
                 <button
-                  key={slide.title}
+                  key={slide.id || slide.title}
                   onClick={() => setActive(index)}
                   className="group flex min-w-0 flex-col items-center gap-1"
                 >
