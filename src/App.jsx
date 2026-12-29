@@ -39,6 +39,7 @@ import FeesInvoices from "./pages/admin/FeesInvoices";
 import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
 import CommentQA from "./pages/admin/CommentQA";
 import BlacklistSecurity from "./pages/admin/BlacklistSecurity";
+import ApiConnectedServices from "./pages/admin/ApiConnectedServices";
 import "./App.css";
 
 function App() {
@@ -178,6 +179,14 @@ function App() {
         element={<DiscountsRefunds />}
       />
       <Route path="/pages/admin/comment-qa" element={<CommentQA />} />
+      <Route
+        path="/pages/admin/integrations"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ApiConnectedServices />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Student Pages */}
       <Route
