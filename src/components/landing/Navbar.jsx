@@ -1,9 +1,18 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Search, Sun, ArrowRight } from "lucide-react";
+import { Search, Sun, Moon, ArrowRight } from "lucide-react";
 
 export default function Navbar() {
   const [activeTab, setActiveTab] = useState("home");
+
+  const [isDarkMode, setIsDarkMode] = useState(
+    localStorage.getItem("theme") === "dark",
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDarkMode);
+    localStorage.setItem("theme", isDarkMode ? "dark" : "light");
+  }, [isDarkMode]);
 
   const [isLoggedIn, setIsLoggedIn] = useState(
     localStorage.getItem("isLoggedIn") === "true",
@@ -49,7 +58,7 @@ export default function Navbar() {
         <div className="flex h-[76px] items-center gap-10 rounded-full border border-white/40 bg-white/15 px-5 py-1 shadow-lg shadow-blue-950/10 backdrop-blur-xl">
           <a
             href="#home"
-            className="logo flex shrink-0 items-center gap-3 text-[#263F52]"
+            className="logo flex shrink-0 items-center gap-3 text-[#263F52] dark:text-white"
           >
             <img
               src="/logo-images/logo.png"
@@ -61,7 +70,7 @@ export default function Navbar() {
               <h2 className="text-l font-extrabold tracking-tight">
                 StudentHub
               </h2>
-              <p className="mt-1 text-[10px] font-semibold text-[#082050]/75">
+              <p className="mt-1 text-[10px] font-semibold text-[#082050]/75 dark:text-slate-300">
                 Smart Education Platform
               </p>
             </div>
@@ -75,7 +84,7 @@ export default function Navbar() {
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "home"
                   ? "bg-[#5f839b] text-white shadow-md"
-                  : "text-[#263F52] hover:bg-white/20"
+                  : "text-[#263F52] hover:bg-white/20 dark:text-slate-200"
               }`}
             >
               Home
@@ -87,7 +96,7 @@ export default function Navbar() {
               className={`flex items-center gap-1 rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "features"
                   ? "bg-[#5f839b] text-white shadow-md"
-                  : "text-[#263F52] hover:bg-white/20"
+                  : "text-[#263F52] hover:bg-white/20 dark:text-slate-200"
               }`}
             >
               Features
@@ -99,7 +108,7 @@ export default function Navbar() {
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "about"
                   ? "bg-[#5f839b] text-white shadow-md"
-                  : "text-[#263F52] hover:bg-white/20"
+                  : "text-[#263F52] hover:bg-white/20 dark:text-slate-200"
               }`}
             >
               About
@@ -109,9 +118,9 @@ export default function Navbar() {
               href="#feedbacks"
               onClick={() => setActiveTab("feedbacks")}
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
-                activeTab === "feedbacks"
+                activeTab === "contact"
                   ? "bg-[#5f839b] text-white shadow-md"
-                  : "text-[#263F52] hover:bg-white/20"
+                  : "text-[#263F52] hover:bg-white/20 dark:text-slate-200"
               }`}
             >
               Feedback
@@ -123,7 +132,7 @@ export default function Navbar() {
               className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                 activeTab === "contact"
                   ? "bg-[#5f839b] text-white shadow-md"
-                  : "text-[#263F52] hover:bg-white/20"
+                  : "text-[#263F52] hover:bg-white/20 dark:text-slate-200"
               }`}
             >
               Contact
@@ -133,7 +142,7 @@ export default function Navbar() {
 
         {/*Search and Authentication Part*/}
         <div className="nav-actions flex h-[76px] shrink-0 items-center gap-3 rounded-full border border-white/40 bg-white/20 px-7 shadow-lg shadow-blue-950/10 backdrop-blur-xl">
-          <div className="search-box flex w-52 items-center gap-1 rounded-full border border-white/40 bg-white/15 px-6 py-2 text-[#263F52]">
+          <div className="search-box flex w-52 items-center gap-1 rounded-full border border-white/40 bg-white/15 px-6 py-2 text-[#263F52] dark:text-white">
             <Search
               size={15}
               className="relative top-1.5 shrink-0 -translate-x-2 mb-2.5"
@@ -141,16 +150,17 @@ export default function Navbar() {
             <input
               type="text"
               placeholder="Search anything..."
-              className="w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-[#263F52]/65"
+              className="w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-[#263F52]/65 dark:placeholder:text-slate-400"
             />
           </div>
 
           <button
             type="button"
             aria-label="Change theme"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/15 text-[#263F52] shadow-sm transition hover:bg-white/50"
+            onClick={() => setIsDarkMode((previous) => !previous)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/15 text-[#263F52] shadow-sm transition hover:bg-white/50 dark:text-white dark:hover:bg-white/20"
           >
-            <Sun size={19} />
+            {isDarkMode ? <Moon size={19} /> : <Sun size={19} />}
           </button>
 
           {isLoggedIn ? (

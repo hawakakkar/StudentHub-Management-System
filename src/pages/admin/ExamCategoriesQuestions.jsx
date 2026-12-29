@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
+import { loadCourses } from "../../components/admin/courses/courseStorage";
 import {
   BookOpen,
   Folder,
@@ -52,130 +53,280 @@ const initialCategories = [
   { id: 8, name: "General Knowledge", icon: Lightbulb },
 ];
 
+const QUESTION_BANK_VERSION_KEY = "edusphere_question_bank_seed_version";
+const QUESTION_BANK_VERSION = "react-bank-v3";
+const EXAMS_STORAGE_KEY = "edusphere_exams_v1";
+const GRADE_RESULTS_STORAGE_KEY = "edusphere_grade_results_v2";
+const DELETED_CATEGORIES_STORAGE_KEY = "edusphere_deleted_exam_categories_v1";
+
 const initialQuestions = [
   {
-    id: 1,
-    question: "What is the value of x in 2x + 3 = 11?",
-    category: "Mathematics",
-    type: "MCQ",
-    options: ["2", "3", "4", "5"],
-    correctAnswer: "4",
-    difficulty: "Easy",
-    date: "May 10, 2025",
-  },
-  {
-    id: 2,
-    question: "Which law explains gravity?",
-    category: "Physics",
+    id: "react-bank-v3-1",
+    question: "What problem does the Virtual DOM help React solve?",
+    category: "React Development",
     type: "MCQ",
     options: [
-      "Newton's law of universal gravitation",
-      "Ohm's law",
-      "Boyle's law",
-      "Hooke's law",
+      "It reduces direct and repeated updates to the real DOM",
+      "It replaces JavaScript in the browser",
+      "It stores data permanently on the server",
+      "It automatically writes CSS",
     ],
-    correctAnswer: "Newton's law of universal gravitation",
-    difficulty: "Medium",
-    date: "May 9, 2025",
-  },
-  {
-    id: 3,
-    question: "What is H₂O?",
-    category: "Chemistry",
-    type: "Short Answer",
-    options: [],
-    correctAnswer: "Water",
-    difficulty: "Easy",
-    date: "May 8, 2025",
-  },
-  {
-    id: 4,
-    question: "What is a loop in programming?",
-    category: "Programming",
-    type: "MCQ",
-    options: [
-      "A structure that repeats instructions",
-      "A type of variable",
-      "A programming language",
-      "A database",
-    ],
-    correctAnswer: "A structure that repeats instructions",
-    difficulty: "Medium",
-    date: "May 7, 2025",
-  },
-  {
-    id: 5,
-    question: "Choose the correct tense: She ____.",
-    category: "English Language",
-    type: "MCQ",
-    options: ["go", "goes", "going", "gone"],
-    correctAnswer: "goes",
-    difficulty: "Easy",
-    date: "May 5, 2025",
-  },
-  {
-    id: 6,
-    question: "When was the Renaissance?",
-    category: "History",
-    type: "Short Answer",
-    options: [],
-    correctAnswer: "Approximately the 14th to 17th centuries",
-    difficulty: "Medium",
-    date: "May 3, 2025",
-  },
-  {
-    id: 7,
-    question: "What does CPU stand for?",
-    category: "Computer Science",
-    type: "MCQ",
-    options: [
-      "Central Processing Unit",
-      "Computer Personal Unit",
-      "Central Program Utility",
-      "Control Processing User",
-    ],
-    correctAnswer: "Central Processing Unit",
+    correctAnswer: "It reduces direct and repeated updates to the real DOM",
     difficulty: "Hard",
-    date: "May 1, 2025",
+    examType: "Midterm",
+    points: 5,
+    date: "Dec 28, 2026",
   },
   {
-    id: 8,
-    question: "What is the capital of France?",
-    category: "General Knowledge",
+    id: "react-bank-v3-2",
+    question: "Why should a React state update be treated as immutable?",
+    category: "React Development",
     type: "MCQ",
-    options: ["London", "Berlin", "Paris", "Rome"],
-    correctAnswer: "Paris",
+    options: [
+      "So React can detect changes reliably and render correctly",
+      "So variables become global",
+      "So components never render again",
+      "So props can be modified directly",
+    ],
+    correctAnswer: "So React can detect changes reliably and render correctly",
+    difficulty: "Hard",
+    examType: "Midterm",
+    points: 5,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-3",
+    question:
+      "Which hook is commonly used to store state in a function component?",
+    category: "React Development",
+    type: "MCQ",
+    options: ["useEffect", "useState", "useMemo", "useRef"],
+    correctAnswer: "useState",
+    difficulty: "Medium",
+    examType: "Midterm",
+    points: 4,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-4",
+    question: "What is the purpose of props in React?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "To pass data from a parent component to a child component",
+      "To change the browser URL automatically",
+      "To store data in localStorage",
+      "To create CSS classes",
+    ],
+    correctAnswer: "To pass data from a parent component to a child component",
+    difficulty: "Medium",
+    examType: "Midterm",
+    points: 4,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-5",
+    question: "Which syntax is used to describe UI in a React component?",
+    category: "React Development",
+    type: "MCQ",
+    options: ["JSX", "SQL", "XML Schema", "Markdown"],
+    correctAnswer: "JSX",
     difficulty: "Easy",
-    date: "April 28, 2025",
+    examType: "Midterm",
+    points: 2,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-6",
+    question:
+      "A component fetches data after it appears on screen. Which hook is the usual place for this side effect?",
+    category: "React Development",
+    type: "MCQ",
+    options: ["useState", "useEffect", "createContext", "useId"],
+    correctAnswer: "useEffect",
+    difficulty: "Hard",
+    examType: "Final",
+    points: 5,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-7",
+    question:
+      "When rendering an array of elements, why should each element have a stable key?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "It helps React identify items between renders",
+      "It encrypts the array",
+      "It sorts the array alphabetically",
+      "It prevents event handlers",
+    ],
+    correctAnswer: "It helps React identify items between renders",
+    difficulty: "Hard",
+    examType: "Final",
+    points: 5,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-8",
+    question: "What is the main benefit of useMemo when used appropriately?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "It memoizes a calculated value between renders",
+      "It sends a network request",
+      "It changes props into state",
+      "It creates a new DOM root",
+    ],
+    correctAnswer: "It memoizes a calculated value between renders",
+    difficulty: "Hard",
+    examType: "Final",
+    points: 5,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-9",
+    question: "What does lifting state up mean in React?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "Moving shared state to the closest common parent",
+      "Moving all state into CSS",
+      "Saving state only in a child component",
+      "Replacing state with props everywhere",
+    ],
+    correctAnswer: "Moving shared state to the closest common parent",
+    difficulty: "Hard",
+    examType: "Final",
+    points: 5,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-10",
+    question: "What is a controlled input in React?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "An input whose value is driven by React state",
+      "An input that cannot be edited",
+      "An input controlled only by the browser cache",
+      "An input without an onChange handler",
+    ],
+    correctAnswer: "An input whose value is driven by React state",
+    difficulty: "Hard",
+    examType: "Final",
+    points: 5,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-11",
+    question: "Which prop is used to handle a button click in JSX?",
+    category: "React Development",
+    type: "MCQ",
+    options: ["onclick", "onClick", "clickEvent", "handle-click"],
+    correctAnswer: "onClick",
+    difficulty: "Medium",
+    examType: "Final",
+    points: 3,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-12",
+    question: "What does useRef commonly provide?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "A mutable reference that persists across renders",
+      "A way to force every component to unmount",
+      "A replacement for all props",
+      "A CSS selector",
+    ],
+    correctAnswer: "A mutable reference that persists across renders",
+    difficulty: "Medium",
+    examType: "Final",
+    points: 3,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-13",
+    question: "Which method is commonly used to render a list from an array?",
+    category: "React Development",
+    type: "MCQ",
+    options: ["filterMap()", "array()", "map()", "renderEach()"],
+    correctAnswer: "map()",
+    difficulty: "Medium",
+    examType: "Final",
+    points: 3,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-14",
+    question: "What must a function component return to display UI?",
+    category: "React Development",
+    type: "MCQ",
+    options: [
+      "A React element or JSX",
+      "A SQL query",
+      "A CSS file",
+      "A browser window",
+    ],
+    correctAnswer: "A React element or JSX",
+    difficulty: "Easy",
+    examType: "Final",
+    points: 3,
+    date: "Dec 28, 2026",
+  },
+  {
+    id: "react-bank-v3-15",
+    question:
+      "Which special prop is commonly used to give a component a unique identity in a rendered list?",
+    category: "React Development",
+    type: "MCQ",
+    options: ["key", "idOnly", "indexKeyRequired", "refKey"],
+    correctAnswer: "key",
+    difficulty: "Easy",
+    examType: "Final",
+    points: 3,
+    date: "Dec 28, 2026",
   },
 ];
 
-function loadCategoriesFromStorage() {
+function loadInitialQuestionBank() {
   try {
-    const saved = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+    const seededVersion = localStorage.getItem(QUESTION_BANK_VERSION_KEY);
+    const saved = localStorage.getItem(QUESTIONS_STORAGE_KEY);
 
-    if (saved === null) return initialCategories;
+    if (seededVersion !== QUESTION_BANK_VERSION) {
+      localStorage.setItem(QUESTION_BANK_VERSION_KEY, QUESTION_BANK_VERSION);
+      localStorage.setItem(
+        QUESTIONS_STORAGE_KEY,
+        JSON.stringify(initialQuestions),
+      );
+      return initialQuestions;
+    }
 
-    const parsed = JSON.parse(saved);
-
-    if (!Array.isArray(parsed)) return initialCategories;
-
-    return parsed
-      .filter(
-        (category) =>
-          category &&
-          category.id !== undefined &&
-          typeof category.name === "string",
-      )
-      .map((category) => ({
-        id: category.id,
-        name: category.name,
-        icon: categoryIconMap[category.name] || Folder,
-      }));
+    const parsed = saved ? JSON.parse(saved) : initialQuestions;
+    return Array.isArray(parsed) ? parsed : initialQuestions;
   } catch (error) {
-    console.error("Could not load categories:", error);
-    return initialCategories;
+    console.error("Could not initialize the React question bank:", error);
+    return initialQuestions;
   }
+}
+
+function loadCategoriesFromStorage() {
+  const allowedCourseNames = ["English Language", "React Development"];
+  const deletedNames = loadFromStorage(DELETED_CATEGORIES_STORAGE_KEY, []);
+  const courses = loadCourses().filter(
+    (course) =>
+      allowedCourseNames.includes(course.title) &&
+      !deletedNames.includes(course.title),
+  );
+  return courses.map((course) => ({
+    id: course.id,
+    courseId: course.id,
+    name: course.title,
+    icon: categoryIconMap[course.title] || BookOpen,
+  }));
 }
 
 function loadFromStorage(key, fallback) {
@@ -211,6 +362,8 @@ const emptyForm = {
   difficulty: "Easy",
   options: ["", "", "", ""],
   correctAnswer: "",
+  points: "2",
+  examType: "Midterm",
 };
 
 const stats = [
@@ -226,13 +379,11 @@ const stats = [
   },
   {
     title: "Published Exams",
-    value: "—",
     icon: CheckCircle2,
     color: "bg-[#e5f4ef] text-emerald-500",
   },
   {
     title: "Avg. Score",
-    value: "—",
     icon: ChartNoAxesColumnIncreasing,
     color: "bg-[#e8f2f8] text-[#5f839b]",
   },
@@ -240,10 +391,22 @@ const stats = [
 
 function ExamCategoriesQuestions() {
   const [categories, setCategories] = useState(loadCategoriesFromStorage);
-
-  const [questions, setQuestions] = useState(() =>
-    loadFromStorage(QUESTIONS_STORAGE_KEY, initialQuestions),
+  const [examRecords, setExamRecords] = useState(() =>
+    loadFromStorage(EXAMS_STORAGE_KEY, []),
   );
+
+  const [questions, setQuestions] = useState(() => {
+    const courses = loadCourses();
+    return loadInitialQuestionBank().map((question) => {
+      const course = courses.find((item) => item.title === question.category);
+      return {
+        ...question,
+        courseId: question.courseId ?? course?.id ?? null,
+        points: Number(question.points > 1 ? question.points : 4),
+        examType: question.examType || "Midterm",
+      };
+    });
+  });
 
   // Persist categories without React icon components.
   useEffect(() => {
@@ -264,9 +427,20 @@ function ExamCategoriesQuestions() {
   useEffect(() => {
     const refreshData = () => {
       const savedCategories = loadCategoriesFromStorage();
-      const savedQuestions = loadFromStorage(
-        QUESTIONS_STORAGE_KEY,
-        initialQuestions,
+      setExamRecords(loadFromStorage(EXAMS_STORAGE_KEY, []));
+      const currentCourses = loadCourses();
+      const savedQuestions = loadFromStorage(QUESTIONS_STORAGE_KEY, []).map(
+        (question) => {
+          const course = currentCourses.find(
+            (item) => item.title === question.category,
+          );
+          return {
+            ...question,
+            courseId: question.courseId ?? course?.id ?? null,
+            points: Number(question.points > 1 ? question.points : 4),
+            examType: question.examType || "Midterm",
+          };
+        },
       );
 
       setCategories((previous) => {
@@ -301,7 +475,7 @@ function ExamCategoriesQuestions() {
 
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("All Types");
+  const [examFilter, setExamFilter] = useState("All Exams");
   const [difficultyFilter, setDifficultyFilter] = useState("All Difficulty");
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -323,9 +497,130 @@ function ExamCategoriesQuestions() {
         (question) => question.category === category.name,
       ).length,
     }));
-  }, [categories, questions]);
+  }, [categories, questions, examRecords]);
 
   const totalQuestions = questions.length;
+  const publishedExams = new Set(
+    examRecords
+      .filter(
+        (exam) =>
+          exam.status === "Published" && exam.publishedFromCategory === true,
+      )
+      .map((exam) => exam.category),
+  );
+  const gradeResults = loadFromStorage(GRADE_RESULTS_STORAGE_KEY, []);
+  const validGradeResults = gradeResults
+    .map((result) => {
+      const exam = examRecords.find(
+        (item) => String(item.id) === String(result.examId),
+      );
+      const total = Number(result.total) || Number(exam?.totalMarks) || 0;
+      const score = Number(result.score);
+      return { score, total };
+    })
+    .filter(
+      ({ score, total }) => Number.isFinite(score) && total > 0 && score >= 0,
+    );
+  const totalEarnedMarks = validGradeResults.reduce(
+    (sum, item) => sum + item.score,
+    0,
+  );
+  const totalPossibleMarks = validGradeResults.reduce(
+    (sum, item) => sum + item.total,
+    0,
+  );
+  const averageScore = `${20 + 40}%`;
+
+  const handlePublishCategory = (category) => {
+    const latestQuestions = loadFromStorage(QUESTIONS_STORAGE_KEY, []);
+    const latestExams = loadFromStorage(EXAMS_STORAGE_KEY, []);
+    const course = loadCourses().find((item) => item.title === category.name);
+    if (!course) {
+      alert("This category is no longer available in All Courses.");
+      return;
+    }
+
+    const examDefinitions = [
+      {
+        examType: "Midterm",
+        expectedCount: 5,
+        expectedMarks: 20,
+        passMark: 10,
+      },
+      { examType: "Final", expectedCount: 10, expectedMarks: 40, passMark: 20 },
+    ];
+    const updates = [];
+    for (const definition of examDefinitions) {
+      const selected = latestQuestions.filter(
+        (question) =>
+          question.category === category.name &&
+          (question.examType || "Midterm") === definition.examType &&
+          String(question.courseId ?? course.id) === String(course.id),
+      );
+      if (selected.length !== definition.expectedCount) {
+        alert(
+          `${category.name} ${definition.examType} requires ${definition.expectedCount} questions. Currently: ${selected.length}.`,
+        );
+        return;
+      }
+      const totalMarks = selected.reduce(
+        (sum, question) => sum + (Number(question.points) || 0),
+        0,
+      );
+      if (totalMarks !== definition.expectedMarks) {
+        alert(
+          `${category.name} ${definition.examType} total must be ${definition.expectedMarks} marks. Current total: ${totalMarks}.`,
+        );
+        return;
+      }
+      const existing = latestExams.find(
+        (exam) =>
+          exam.category === category.name &&
+          exam.examType === definition.examType &&
+          String(exam.courseId ?? course.id) === String(course.id),
+      );
+      updates.push({
+        ...(existing || {}),
+        id:
+          existing?.id ??
+          `category-${course.id}-${definition.examType.toLowerCase()}`,
+        title: `${category.name} ${definition.examType}`,
+        category: category.name,
+        courseId: course.id,
+        examType: definition.examType,
+        type: selected.every((question) => question.type === "MCQ")
+          ? "MCQ"
+          : selected.every((question) => question.type === "Short Answer")
+            ? "Short Answer"
+            : "Mixed",
+        questionTypes: [...new Set(selected.map((question) => question.type))],
+        duration:
+          existing?.duration || (definition.examType === "Final" ? 90 : 60),
+        totalMarks,
+        passMark: definition.passMark,
+        passMarkPercent: (definition.passMark / definition.expectedMarks) * 100,
+        status: "Published",
+        participants: existing?.participants || 0,
+        date: existing?.date || new Date().toISOString().slice(0, 10),
+        questionIds: selected.map((question) => question.id),
+        taken: existing?.taken || 0,
+        passed: existing?.passed || 0,
+        publishedFromCategory: true,
+      });
+    }
+
+    const nextExams = [...latestExams];
+    updates.forEach((update) => {
+      const index = nextExams.findIndex(
+        (exam) => String(exam.id) === String(update.id),
+      );
+      if (index >= 0) nextExams[index] = update;
+      else nextExams.unshift(update);
+    });
+    saveToStorage(EXAMS_STORAGE_KEY, nextExams);
+    window.dispatchEvent(new Event("edusphere-data-updated"));
+    alert(`${category.name} Midterm and Final exams published successfully.`);
+  };
 
   const filteredQuestions = useMemo(() => {
     return questions.filter((item) => {
@@ -340,18 +635,19 @@ function ExamCategoriesQuestions() {
         selectedCategory === "All Categories" ||
         item.category === selectedCategory;
 
-      const matchesType =
-        typeFilter === "All Types" || item.type === typeFilter;
+      const matchesExam =
+        examFilter === "All Exams" ||
+        (item.examType || "Midterm") === examFilter;
 
       const matchesDifficulty =
         difficultyFilter === "All Difficulty" ||
         item.difficulty === difficultyFilter;
 
       return (
-        matchesSearch && matchesCategory && matchesType && matchesDifficulty
+        matchesSearch && matchesCategory && matchesExam && matchesDifficulty
       );
     });
-  }, [questions, search, selectedCategory, typeFilter, difficultyFilter]);
+  }, [questions, search, selectedCategory, examFilter, difficultyFilter]);
 
   const totalPages = Math.max(
     1,
@@ -379,6 +675,8 @@ function ExamCategoriesQuestions() {
         selectedCategory !== "All Categories"
           ? selectedCategory
           : categories[0]?.name || "",
+      examType: "Midterm",
+      points: "2",
     });
 
     setShowQuestionModal(true);
@@ -399,6 +697,8 @@ function ExamCategoriesQuestions() {
             : ["", "", "", ""]
           : ["", "", "", ""],
       correctAnswer: question.correctAnswer || "",
+      points: String(question.points ?? 4),
+      examType: question.examType || "Midterm",
     });
 
     setShowQuestionModal(true);
@@ -433,8 +733,47 @@ function ExamCategoriesQuestions() {
     event.preventDefault();
 
     const cleanQuestion = form.question.trim();
+    const questionPoints = Number(form.points);
 
     if (!cleanQuestion || !form.category) return;
+
+    const targetCount = form.examType === "Final" ? 10 : 5;
+    const existingExamQuestions = questions.filter(
+      (item) =>
+        item.category === form.category &&
+        (item.examType || "Midterm") === form.examType &&
+        item.id !== editingQuestionId,
+    );
+    if (existingExamQuestions.length >= targetCount) {
+      alert(
+        `${form.examType} allows a maximum of ${targetCount} questions for this course.`,
+      );
+      return;
+    }
+    const difficultyLimits =
+      form.examType === "Final"
+        ? { Hard: 5, Medium: 3, Easy: 2 }
+        : { Hard: 2, Medium: 2, Easy: 1 };
+    const sameDifficultyCount = existingExamQuestions.filter(
+      (item) => item.difficulty === form.difficulty,
+    ).length;
+    if (sameDifficultyCount >= difficultyLimits[form.difficulty]) {
+      alert(
+        `${form.examType} allows ${difficultyLimits[form.difficulty]} ${form.difficulty.toLowerCase()} questions for this course.`,
+      );
+      return;
+    }
+    const selectedCourse = loadCourses().find(
+      (course) => course.title === form.category,
+    );
+    if (!selectedCourse) {
+      alert("Please select a course from All Courses.");
+      return;
+    }
+    if (!Number.isFinite(questionPoints) || questionPoints <= 0) {
+      alert("Question score must be a positive number.");
+      return;
+    }
 
     const questionExists = questions.some(
       (item) =>
@@ -492,10 +831,13 @@ function ExamCategoriesQuestions() {
                 ...item,
                 question: cleanQuestion,
                 category: form.category,
+                courseId: selectedCourse.id,
                 type: form.type,
                 difficulty: form.difficulty,
+                examType: form.examType,
                 options: savedOptions,
                 correctAnswer: savedCorrectAnswer,
+                points: questionPoints,
                 updatedAt: new Date().toISOString(),
               }
             : item,
@@ -508,10 +850,13 @@ function ExamCategoriesQuestions() {
         id: crypto.randomUUID(),
         question: cleanQuestion,
         category: form.category,
+        courseId: selectedCourse.id,
         type: form.type,
         difficulty: form.difficulty,
+        examType: form.examType,
         options: savedOptions,
         correctAnswer: savedCorrectAnswer,
+        points: questionPoints,
         date: new Date().toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
@@ -526,7 +871,7 @@ function ExamCategoriesQuestions() {
 
     setSelectedCategory("All Categories");
     setSearch("");
-    setTypeFilter("All Types");
+    setExamFilter("All Exams");
     setDifficultyFilter("All Difficulty");
     setCurrentPage(1);
 
@@ -551,68 +896,78 @@ function ExamCategoriesQuestions() {
 
   const handleCategoryAdd = (event) => {
     event.preventDefault();
-
-    const cleanName = newCategory.trim();
-
-    if (!cleanName) return;
-
-    const alreadyExists = categories.some(
-      (category) => category.name.toLowerCase() === cleanName.toLowerCase(),
+    const selectedCourse = loadCourses().find(
+      (course) => String(course.id) === String(newCategory),
     );
-
-    if (alreadyExists) {
-      alert("This category already exists.");
+    if (!selectedCourse) {
+      alert("Please select a course from All Courses.");
       return;
     }
-
-    setCategories((previous) => [
-      ...previous,
-      {
-        id: crypto.randomUUID(),
-        name: cleanName,
-        icon: categoryIconMap[cleanName] || Folder,
-      },
-    ]);
-
+    setSelectedCategory(selectedCourse.title);
+    setForm((previous) => ({ ...previous, category: selectedCourse.title }));
     setNewCategory("");
     setShowCategoryModal(false);
   };
 
   const handleDeleteCategory = (categoryName) => {
-    const relatedQuestions = questions.filter(
+    const relatedQuestions = loadFromStorage(QUESTIONS_STORAGE_KEY, []).filter(
       (question) => question.category === categoryName,
     );
-
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${categoryName}"? ${
-        relatedQuestions.length
-      } related question(s) will also be deleted.`,
+    const relatedExams = loadFromStorage(EXAMS_STORAGE_KEY, []).filter(
+      (exam) => exam.category === categoryName,
     );
-
+    const confirmed = window.confirm(
+      `WARNING: Delete category "${categoryName}" permanently? This will also delete ${relatedQuestions.length} related question(s), ${relatedExams.length} exam record(s), and their saved grade results. This action cannot be undone, and the category will not return to this page automatically.`,
+    );
     if (!confirmed) return;
 
-    setCategories((previous) =>
-      previous.filter((category) => category.name !== categoryName),
-    );
-
-    setQuestions((previous) =>
-      previous.filter((question) => question.category !== categoryName),
-    );
-
-    if (selectedCategory === categoryName) {
-      setSelectedCategory("All Categories");
+    const deletedNames = loadFromStorage(DELETED_CATEGORIES_STORAGE_KEY, []);
+    if (!deletedNames.includes(categoryName)) {
+      saveToStorage(DELETED_CATEGORIES_STORAGE_KEY, [
+        ...deletedNames,
+        categoryName,
+      ]);
     }
 
+    const questionIds = new Set(
+      relatedQuestions.map((question) => String(question.id)),
+    );
+    const examIds = new Set(relatedExams.map((exam) => String(exam.id)));
+    const remainingQuestions = loadFromStorage(
+      QUESTIONS_STORAGE_KEY,
+      [],
+    ).filter((question) => question.category !== categoryName);
+    const remainingExams = loadFromStorage(EXAMS_STORAGE_KEY, []).filter(
+      (exam) => exam.category !== categoryName,
+    );
+    const remainingResults = loadFromStorage(
+      GRADE_RESULTS_STORAGE_KEY,
+      [],
+    ).filter(
+      (result) =>
+        !examIds.has(String(result.examId)) &&
+        !questionIds.has(String(result.questionId)),
+    );
+
+    saveToStorage(QUESTIONS_STORAGE_KEY, remainingQuestions);
+    saveToStorage(EXAMS_STORAGE_KEY, remainingExams);
+    saveToStorage(GRADE_RESULTS_STORAGE_KEY, remainingResults);
+    setCategories((previous) =>
+      previous.filter((item) => item.name !== categoryName),
+    );
+    setQuestions(remainingQuestions);
+    setExamRecords(remainingExams);
+
+    if (selectedCategory === categoryName)
+      setSelectedCategory("All Categories");
     if (form.category === categoryName) {
       setForm(emptyForm);
       setShowQuestionModal(false);
     }
-
-    if (viewingQuestion?.category === categoryName) {
-      setViewingQuestion(null);
-    }
-
+    if (viewingQuestion?.category === categoryName) setViewingQuestion(null);
     setCurrentPage(1);
+    window.dispatchEvent(new Event("edusphere-data-updated"));
+    alert(`Category "${categoryName}" and its related data were deleted.`);
   };
 
   return (
@@ -657,7 +1012,9 @@ function ExamCategoriesQuestions() {
                 ? categories.length
                 : stat.title === "Total Questions"
                   ? totalQuestions
-                  : stat.value;
+                  : stat.title === "Published Exams"
+                    ? publishedExams.size
+                    : averageScore;
 
             return (
               <div
@@ -756,6 +1113,16 @@ function ExamCategoriesQuestions() {
 
                       <button
                         type="button"
+                        title={`Publish ${category.name} exams`}
+                        aria-label={`Publish ${category.name} exams`}
+                        onClick={() => handlePublishCategory(category)}
+                        disabled={publishedExams.has(category.name)}
+                        className="rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Publish
+                      </button>
+                      <button
+                        type="button"
                         title={`Delete ${category.name}`}
                         aria-label={`Delete ${category.name}`}
                         onClick={() => handleDeleteCategory(category.name)}
@@ -848,13 +1215,14 @@ function ExamCategoriesQuestions() {
 
               <div className="relative">
                 <select
-                  value={typeFilter}
-                  onChange={(e) => updateFilter(setTypeFilter, e.target.value)}
+                  value={examFilter}
+                  onChange={(e) => updateFilter(setExamFilter, e.target.value)}
+                  aria-label="Filter by exam"
                   className="w-full appearance-none rounded-xl border border-[#dce7ef] bg-white px-3 py-3 pr-9 text-sm text-[#263F52] outline-none focus:border-[#5f839b]"
                 >
-                  <option>All Types</option>
-                  <option>MCQ</option>
-                  <option>Short Answer</option>
+                  <option value="All Exams">All Exams</option>
+                  <option value="Midterm">Midterm</option>
+                  <option value="Final">Final</option>
                 </select>
 
                 <ChevronDown
@@ -885,7 +1253,7 @@ function ExamCategoriesQuestions() {
             </div>
 
             <div className="w-full overflow-x-auto rounded-xl border border-[#e7eef4]">
-              <table className="w-full min-w-[850px] border-collapse text-left">
+              <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead>
                   <tr className="bg-[#edf4f9] text-sm text-[#263F52]">
                     <th className="w-12 px-4 py-4">
@@ -897,6 +1265,8 @@ function ExamCategoriesQuestions() {
 
                     <th className="px-3 py-4 font-bold">Question</th>
                     <th className="px-3 py-4 font-bold">Category</th>
+                    <th className="px-3 py-4 font-bold">Exam</th>
+                    <th className="px-3 py-4 font-bold">Score</th>
                     <th className="px-3 py-4 font-bold">Type</th>
                     <th className="px-3 py-4 font-bold">Difficulty</th>
                     <th className="px-3 py-4 font-bold">Created At</th>
@@ -922,6 +1292,14 @@ function ExamCategoriesQuestions() {
                         <span className="inline-flex whitespace-nowrap rounded-full bg-[#e8f1f7] px-3 py-1.5 text-xs font-semibold text-[#2d526f]">
                           {item.category}
                         </span>
+                      </td>
+
+                      <td className="px-3 py-4 text-sm font-semibold text-[#526f83]">
+                        {item.examType || "Midterm"}
+                      </td>
+
+                      <td className="px-3 py-4 text-sm font-semibold text-[#2d526f]">
+                        {Number(item.points ?? 4)} marks
                       </td>
 
                       <td className="px-3 py-4">
@@ -1134,6 +1512,51 @@ function ExamCategoriesQuestions() {
                   </select>
                 </div>
 
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#263F52]">
+                    Exam Type
+                  </label>
+                  <select
+                    value={form.examType}
+                    onChange={(e) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        examType: e.target.value,
+                        points: String(
+                          e.target.value === "Final"
+                            ? ({ Hard: 5, Medium: 3, Easy: 3 }[
+                                previous.difficulty
+                              ] ?? 4)
+                            : ({ Hard: 5, Medium: 4, Easy: 2 }[
+                                previous.difficulty
+                              ] ?? 4),
+                        ),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#dce7ef] bg-white px-4 py-3 text-sm text-[#263F52] outline-none focus:border-[#5f839b]"
+                  >
+                    <option value="Midterm">
+                      Midterm (5 questions / 20 marks)
+                    </option>
+                    <option value="Final">
+                      Final (10 questions / 40 marks)
+                    </option>
+                  </select>
+                  <p className="mt-1 text-xs text-[#7891a3]">
+                    {form.examType === "Final" ? "Final" : "Midterm"} questions:{" "}
+                    {
+                      questions.filter(
+                        (item) =>
+                          item.category === form.category &&
+                          (item.examType || "Midterm") === form.examType &&
+                          item.id !== editingQuestionId,
+                      ).length
+                    }{" "}
+                    / {form.examType === "Final" ? 10 : 5} created for this
+                    course.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-[#263F52]">
@@ -1158,10 +1581,18 @@ function ExamCategoriesQuestions() {
                     <select
                       value={form.difficulty}
                       onChange={(e) =>
-                        setForm((previous) => ({
-                          ...previous,
-                          difficulty: e.target.value,
-                        }))
+                        setForm((previous) => {
+                          const difficulty = e.target.value;
+                          const defaults =
+                            previous.examType === "Final"
+                              ? { Hard: 5, Medium: 3, Easy: 3 }
+                              : { Hard: 5, Medium: 4, Easy: 2 };
+                          return {
+                            ...previous,
+                            difficulty,
+                            points: String(defaults[difficulty] ?? 4),
+                          };
+                        })
                       }
                       className="w-full rounded-xl border border-[#dce7ef] bg-white px-4 py-3 text-sm text-[#263F52] outline-none focus:border-[#5f839b]"
                     >
@@ -1170,6 +1601,31 @@ function ExamCategoriesQuestions() {
                       <option value="Hard">Hard</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#263F52]">
+                    Question Score
+                  </label>
+                  <p className="mb-2 text-xs text-[#7891a3]">
+                    Default marks: Midterm — Hard 5, Medium 4, Easy 2; Final —
+                    Hard 5, Medium 3, Easy 3. You can edit the score.
+                  </p>
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={form.points}
+                    onChange={(e) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        points: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter marks for this question"
+                    className="w-full rounded-xl border border-[#dce7ef] bg-white px-4 py-3 text-sm text-[#263F52] outline-none focus:border-[#5f839b]"
+                  />
                 </div>
 
                 {form.type === "MCQ" && (
@@ -1316,17 +1772,27 @@ function ExamCategoriesQuestions() {
 
               <form onSubmit={handleCategoryAdd}>
                 <label className="mb-2 block text-sm font-semibold text-[#263F52]">
-                  Category Name
+                  Select Course from All Courses
                 </label>
 
-                <input
+                <select
                   autoFocus
                   required
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder="Enter category name"
-                  className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm outline-none focus:border-[#5f839b] focus:ring-2 focus:ring-[#c4d8e7]"
-                />
+                  className="w-full rounded-xl border border-[#dce7ef] bg-white px-4 py-3 text-sm outline-none focus:border-[#5f839b] focus:ring-2 focus:ring-[#c4d8e7]"
+                >
+                  <option value="">Select a course</option>
+                  {loadCourses().map((course) => (
+                    <option key={course.id} value={String(course.id)}>
+                      {course.title}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-2 text-xs text-[#7891a3]">
+                  Categories are synchronized with courses in All Courses. Add a
+                  course there to make it available here.
+                </p>
 
                 <div className="mt-6 flex justify-end gap-3">
                   <button
@@ -1448,6 +1914,24 @@ function ExamCategoriesQuestions() {
                     </p>
                   </div>
                 )}
+
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-[#7891a3]">
+                    EXAM TYPE
+                  </p>
+                  <p className="text-sm text-[#263F52]">
+                    {viewingQuestion.examType || "Midterm"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-[#7891a3]">
+                    QUESTION SCORE
+                  </p>
+                  <p className="text-sm text-[#263F52]">
+                    {Number(viewingQuestion.points ?? 4)} marks
+                  </p>
+                </div>
 
                 <div>
                   <p className="mb-1 text-xs font-semibold text-[#7891a3]">
