@@ -38,6 +38,7 @@ import TransactionsPayments from "./pages/admin/TransactionsPayments";
 import FeesInvoices from "./pages/admin/FeesInvoices";
 import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
 import CommentQA from "./pages/admin/CommentQA";
+import BlacklistSecurity from "./pages/admin/BlacklistSecurity";
 import "./App.css";
 
 function App() {
@@ -193,6 +194,14 @@ function App() {
         element={
           <ProtectedRoute allowedRole="student">
             <Grades />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/blacklist-security"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <BlacklistSecurity />
           </ProtectedRoute>
         }
       />

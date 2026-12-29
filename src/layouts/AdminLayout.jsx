@@ -1,9 +1,60 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  DEFAULT_SECURITY_SETTINGS,
+  SECURITY_SETTINGS_KEY,
+  logSecurityEvent,
+  readSecurityData,
+} from "../components/admin/security/securityStorage";
+
 import AdminSidebar from "../components/admin/AdminSidebar";
 import AdminHeader from "../components/admin/AdminHeader";
 
 const AdminLayout = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let timer;
+
+    const resetInactivityTimer = () => {
+      clearTimeout(timer);
+      const settings = readSecurityData(
+        SECURITY_SETTINGS_KEY,
+        DEFAULT_SECURITY_SETTINGS,
+      );
+      if (!settings.autoLogoutInactivity) return;
+
+      timer = setTimeout(
+        () => {
+          logSecurityEvent(
+            "Auto Logout",
+            "Admin inactive for 30 minutes",
+            "Warning",
+          );
+          localStorage.removeItem("smartEducationSession");
+          localStorage.setItem("isLoggedIn", "false");
+          window.dispatchEvent(new Event("authChange"));
+          navigate("/pages/login");
+        },
+        30 * 60 * 1000,
+      );
+    };
+
+    const eventsList = ["mousemove", "keydown", "click", "scroll"];
+    eventsList.forEach((ev) =>
+      window.addEventListener(ev, resetInactivityTimer),
+    );
+    resetInactivityTimer();
+
+    return () => {
+      clearTimeout(timer);
+      eventsList.forEach((ev) =>
+        window.removeEventListener(ev, resetInactivityTimer),
+      );
+    };
+  }, [navigate]);
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#F3F8FC]">
