@@ -1265,7 +1265,7 @@ export default function ActivityOverview() {
       <div className="activity-page relative min-h-full w-full overflow-x-hidden px-3 py-4 font-sans sm:px-4 sm:py-5 xl:px-5">
         {/* Heading */}
         <div className="relative mb-4 overflow-hidden">
-          <div className="pointer-events-none absolute -right-8 -top-16 h-48 w-48 rounded-full bg-[#DCE8EC]/50 blur-3xl" />
+          <div className="pointer-events-none absolute -right-8 -top-16 h-48 w-48 rounded-full  blur-3xl" />
 
           <div className="relative flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
@@ -1484,7 +1484,7 @@ export default function ActivityOverview() {
           </Panel>
 
           {/* AI Insights */}
-          <Panel className="relative overflow-hidden border-[#E5ECEE] bg-gradient-to-br from-[#F4F7F7] to-[#E7EFF1] lg:col-span-4">
+          <Panel className="ai-insights-card relative overflow-hidden border-[#E5ECEE] bg-gradient-to-br from-[#F4F7F7] to-[#E7EFF1] lg:col-span-4">
             <div className="pointer-events-none absolute -bottom-12 -right-8 h-40 w-40 rounded-full bg-white/70 blur-2xl" />
 
             <div className="relative">

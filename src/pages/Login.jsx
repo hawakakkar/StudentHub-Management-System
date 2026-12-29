@@ -19,6 +19,8 @@ import { FcGoogle } from "react-icons/fc";
 import image from "../assets/login-images/login-img.jpg";
 import logo from "/logo-images/logo.png";
 import { ADMIN_ACCOUNT } from "../config/adminConfig";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../lib/firebase";
 
 const STORAGE_KEY = "smartEducationLogin";
 
@@ -118,6 +120,7 @@ const getDeviceNameFromUA = (userAgent = "") => {
 
   return "Unknown Device";
 };
+
 const Login = () => {
   const navigate = useNavigate();
   const savedData = getSavedData();
@@ -157,7 +160,7 @@ const Login = () => {
     setError("");
     setIsLoading(true);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       let authenticatedUser = null;
 
       const enteredEmail = email.trim().toLowerCase();
@@ -196,6 +199,42 @@ const Login = () => {
             email: matchedUser.email,
             role: userRole,
           };
+        }
+      }
+
+      // Authenticate the default admin with Firebase Auth
+      if (
+        authenticatedUser &&
+        authenticatedUser.role === "admin" &&
+        enteredEmail === ADMIN_ACCOUNT.email.trim().toLowerCase()
+      ) {
+        try {
+          await signInWithEmailAndPassword(
+            auth,
+            ADMIN_ACCOUNT.email.trim(),
+            password,
+          );
+        } catch (err) {
+          console.error("Firebase admin authentication error:", err);
+
+          if (
+            err.code === "auth/invalid-credential" ||
+            err.code === "auth/user-not-found" ||
+            err.code === "auth/wrong-password"
+          ) {
+            setError(
+              "Firebase admin authentication failed. Please make sure the Firebase account uses the same email and password as your admin login.",
+            );
+          } else if (err.code === "auth/too-many-requests") {
+            setError("Too many login attempts. Please try again later.");
+          } else {
+            setError(
+              "Unable to connect to Firebase Authentication. Please try again.",
+            );
+          }
+
+          setIsLoading(false);
+          return;
         }
       }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
+import { loadCourses } from "../../components/admin/courses/courseStorage";
 import {
   Users,
   Trophy,
@@ -28,9 +29,16 @@ import {
   Trash2,
 } from "lucide-react";
 
+import {
+  COURSE_USERS_KEY,
+  DEFAULT_COURSE_USERS,
+  getStoredList,
+} from "../../components/admin/courses/courseUsersData";
+
 const STORAGE_KEY = "edusphere_grade_results_v2";
 const SCALE_KEY = "edusphere_grading_scale_v1";
 const EXAMS_STORAGE_KEY = "edusphere_exams_v1";
+const QUESTIONS_STORAGE_KEY = "edusphere_questions_v1";
 
 const initialResults = [];
 
@@ -65,8 +73,35 @@ function readStorage(key, fallback) {
   }
 }
 
+function latestExamForId(exams, id) {
+  return exams.find((exam) => String(exam.id) === String(id));
+}
+
 function readExams() {
   return readStorage(EXAMS_STORAGE_KEY, []);
+}
+
+function readQuestions() {
+  return readStorage(QUESTIONS_STORAGE_KEY, []);
+}
+
+function getExamTotalMarks(exam, questions = readQuestions()) {
+  if (!exam) return null;
+  const examType = String(exam.type || exam.examType || "").toLowerCase();
+  if (examType.includes("midterm")) return 20;
+  if (examType.includes("final")) return 40;
+  if (!Array.isArray(exam.questionIds) || exam.questionIds.length === 0) {
+    return Number(exam.totalMarks) > 0 ? Number(exam.totalMarks) : null;
+  }
+  return exam.questionIds.reduce((sum, id) => {
+    const question = questions.find((item) => String(item.id) === String(id));
+    const points = Number(question?.points ?? 1);
+    return sum + (Number.isFinite(points) && points > 0 ? points : 1);
+  }, 0);
+}
+
+function readCourseUsers() {
+  return getStoredList(COURSE_USERS_KEY, DEFAULT_COURSE_USERS);
 }
 
 function formatDate(value) {
@@ -104,17 +139,14 @@ function getGrade(score, scale) {
 
 function getExamPassMark(result, exams) {
   const exam = exams.find((item) => String(item.id) === String(result.examId));
-
   const passMark = Number(exam?.passMark);
-
-  return Number.isFinite(passMark) ? passMark : 60;
+  return Number.isFinite(passMark) ? passMark : Number(result.total) * 0.5;
 }
 
 function getStatus(result, exams) {
-  const percentage = getPercentage(result);
-  const passMark = getExamPassMark(result, exams);
-
-  return percentage >= passMark ? "Passed" : "Failed";
+  return Number(result.score) >= getExamPassMark(result, exams)
+    ? "Passed"
+    : "Failed";
 }
 
 function StatusBadge({ status }) {
@@ -185,7 +217,7 @@ function PerformanceOverview({ results, period, setPeriod, exams }) {
       start.setHours(0, 0, 0, 0);
 
       const matching = results.filter((item) => {
-        const date = new Date(`${item.date}T12:00:00`);
+        const date = new Date(item.date);
 
         return (
           !Number.isNaN(date.getTime()) &&
@@ -456,6 +488,11 @@ function GradeResults() {
 
   const [exams, setExams] = useState(() => readExams());
 
+  const [courseUsers, setCourseUsers] = useState(() => readCourseUsers());
+  const [courses, setCourses] = useState(loadCourses);
+
+  const [studentEntryMode, setStudentEntryMode] = useState("course");
+
   const [scale, setScale] = useState(() =>
     readStorage(SCALE_KEY, defaultScale),
   );
@@ -510,6 +547,45 @@ function GradeResults() {
     };
   }, []);
 
+  useEffect(() => {
+    const refreshCourseUsers = () => {
+      setCourseUsers(readCourseUsers());
+      setCourses(loadCourses());
+    };
+
+    refreshCourseUsers();
+
+    window.addEventListener("storage", refreshCourseUsers);
+    window.addEventListener("edusphere-data-updated", refreshCourseUsers);
+    window.addEventListener("focus", refreshCourseUsers);
+
+    return () => {
+      window.removeEventListener("storage", refreshCourseUsers);
+      window.removeEventListener("edusphere-data-updated", refreshCourseUsers);
+      window.removeEventListener("focus", refreshCourseUsers);
+    };
+  }, []);
+
+  const selectedExamForStudents = exams.find(
+    (exam) => String(exam.id) === String(resultForm.examId),
+  );
+  const availableStudents = useMemo(() => {
+    return courseUsers.filter((user) => {
+      if (
+        String(user.role || "").toLowerCase() !== "student" ||
+        user.id === undefined ||
+        user.id === null ||
+        String(user.id).trim() === ""
+      )
+        return false;
+      if (!selectedExamForStudents?.courseId) return true;
+      const userCourseId =
+        user.courseId ??
+        courses.find((course) => course.title === user.course)?.id;
+      return String(userCourseId) === String(selectedExamForStudents.courseId);
+    });
+  }, [courseUsers, selectedExamForStudents, courses]);
+
   const examNames = useMemo(() => {
     return [
       ...new Set(results.map((item) => item.exam || "Unknown Exam")),
@@ -547,7 +623,7 @@ function GradeResults() {
       passRate: valid.length ? Math.round((passed / valid.length) * 100) : 0,
       top: percentages.length ? Math.max(...percentages).toFixed(1) : "0.0",
     };
-  }, [results, exams]);
+  }, [results, exams, courseUsers]);
 
   const filteredResults = useMemo(() => {
     return results
@@ -576,7 +652,9 @@ function GradeResults() {
           const cutoff = new Date();
           cutoff.setDate(cutoff.getDate() - days);
 
-          const itemDate = new Date(`${item.date}T23:59:59`);
+          const itemDate = new Date(item.date);
+          if (!Number.isNaN(itemDate.getTime()))
+            itemDate.setHours(23, 59, 59, 999);
 
           matchesDate = !Number.isNaN(itemDate.getTime()) && itemDate >= cutoff;
         }
@@ -604,16 +682,20 @@ function GradeResults() {
 
   const openAddResult = () => {
     setEditingResultId(null);
+    setStudentEntryMode("course");
+
     setResultForm({
       ...emptyResultForm,
       date: new Date().toISOString().slice(0, 10),
     });
+
     setResultFormError("");
     setShowResultModal(true);
   };
 
   const openEditResult = (item) => {
     setEditingResultId(item.id);
+    setStudentEntryMode("manual");
 
     setResultForm({
       student: item.student || "",
@@ -655,7 +737,8 @@ function GradeResults() {
     const student = resultForm.student.trim();
     const studentId = resultForm.studentId.trim();
     const score = Number(resultForm.score);
-    const total = Number(resultForm.total);
+    const calculatedTotal = getExamTotalMarks(selectedExam);
+    const total = calculatedTotal ?? Number(resultForm.total);
 
     if (!student || !studentId) {
       setResultFormError("Please enter the student's name and student ID.");
@@ -684,6 +767,11 @@ function GradeResults() {
       studentId,
       examId: selectedExam.id,
       exam: selectedExam.title || selectedExam.name || "Untitled Exam",
+      courseId:
+        selectedExam.courseId ??
+        courses.find((course) => course.title === selectedExam.category)?.id ??
+        null,
+      course: selectedExam.category || "",
       score,
       total,
       date: resultForm.date,
@@ -818,7 +906,27 @@ function GradeResults() {
     downloadCSV(header, rows, "edusphere-grade-results.csv");
   };
 
-  const printResults = () => window.print();
+  const printStudentResult = (item) => {
+    if (!item) {
+      alert(
+        "Please open the View Result profile for the student you want to print.",
+      );
+      return;
+    }
+    const percentage = getPercentage(item).toFixed(1);
+    const reportWindow = window.open("", "_blank", "width=800,height=700");
+    if (!reportWindow) {
+      alert("Please allow pop-ups to print the student report.");
+      return;
+    }
+    reportWindow.document.write(
+      `<!doctype html><html><head><title>Student Grade Report</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#172b3a}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #ccd5dc;padding:12px;text-align:left}</style></head><body><h1>Student Grade Report</h1><table><tr><th>Student</th><td>${String(item.student || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])}</td></tr><tr><th>Student ID</th><td>${item.studentId || "—"}</td></tr><tr><th>Exam</th><td>${item.exam || "—"}</td></tr><tr><th>Score</th><td>${item.score} / ${item.total}</td></tr><tr><th>Percentage</th><td>${percentage}%</td></tr><tr><th>Grade</th><td>${getGrade(Number(percentage), scale)}</td></tr><tr><th>Status</th><td>${getStatus(item, exams)}</td></tr><tr><th>Date</th><td>${item.date || "—"}</td></tr><tr><th>Notes</th><td>${item.notes || "—"}</td></tr></table></body></html>`,
+    );
+    reportWindow.document.close();
+    reportWindow.focus();
+    reportWindow.print();
+  };
+  const printResults = () => printStudentResult(viewing);
 
   const saveScale = (event) => {
     event.preventDefault();
@@ -1072,6 +1180,8 @@ function GradeResults() {
                     <th className="px-3 py-3 font-bold">Student</th>
                     <th className="px-3 py-3 font-bold">Exam</th>
                     <th className="px-3 py-3 font-bold">Score</th>
+                    <th className="px-3 py-3 font-bold">Assignment / 30</th>
+                    <th className="px-3 py-3 font-bold">Attendance / 10</th>
                     <th className="px-3 py-3 font-bold">Grade</th>
                     <th className="px-3 py-3 font-bold">Status</th>
                     <th className="px-3 py-3 font-bold">Date</th>
@@ -1135,6 +1245,12 @@ function GradeResults() {
                           {item.score} / {item.total}
                         </td>
 
+                        <td className="px-3 py-3 text-sm text-[#7891a3]">
+                          — / 30
+                        </td>
+                        <td className="px-3 py-3 text-sm text-[#7891a3]">
+                          — / 10
+                        </td>
                         <td className="px-3 py-3 text-sm font-bold text-[#263F52]">
                           {getGrade(percentage, scale)}
                         </td>
@@ -1165,6 +1281,13 @@ function GradeResults() {
                               <Pencil size={16} />
                             </button>
 
+                            <button
+                              title="Print this student's report"
+                              onClick={() => printStudentResult(item)}
+                              className="text-[#5f839b] hover:text-[#263F52]"
+                            >
+                              <Printer size={16} />
+                            </button>
                             <button
                               title="Download result"
                               onClick={() => downloadRow(item)}
@@ -1345,7 +1468,8 @@ function GradeResults() {
                   </h2>
 
                   <p className="mt-1 text-sm text-[#7891a3]">
-                    Enter the student's exam result manually.
+                    Select a student from Course Users or enter student details
+                    manually.
                   </p>
                 </div>
 
@@ -1373,7 +1497,16 @@ function GradeResults() {
                     <select
                       required
                       value={resultForm.examId}
-                      onChange={(e) => updateForm("examId", e.target.value)}
+                      onChange={(e) => {
+                        const selected = latestExamForId(exams, e.target.value);
+                        const examTotal = getExamTotalMarks(selected);
+                        setResultForm((old) => ({
+                          ...old,
+                          examId: e.target.value,
+                          total:
+                            examTotal !== null ? String(examTotal) : old.total,
+                        }));
+                      }}
                       className="w-full rounded-xl border border-[#dce7ef] bg-white px-3 py-3 text-sm text-[#263F52] outline-none focus:border-[#5f839b]"
                     >
                       <option value="">Select an exam</option>
@@ -1386,36 +1519,134 @@ function GradeResults() {
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-3">
                     <div>
                       <label className="mb-1.5 block text-sm font-semibold text-[#526f83]">
-                        Student Name
+                        Student Source
                       </label>
 
-                      <input
-                        required
-                        value={resultForm.student}
-                        onChange={(e) => updateForm("student", e.target.value)}
-                        placeholder="Enter student name"
-                        className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
-                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStudentEntryMode("course");
+                            updateForm("student", "");
+                            updateForm("studentId", "");
+                          }}
+                          className={`rounded-xl border px-3 py-2.5 text-sm font-semibold ${
+                            studentEntryMode === "course"
+                              ? "border-[#5f839b] bg-[#edf4f8] text-[#2d526f]"
+                              : "border-[#dce7ef] text-[#7891a3]"
+                          }`}
+                        >
+                          Course Users
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStudentEntryMode("manual");
+                            updateForm("student", "");
+                            updateForm("studentId", "");
+                          }}
+                          className={`rounded-xl border px-3 py-2.5 text-sm font-semibold ${
+                            studentEntryMode === "manual"
+                              ? "border-[#5f839b] bg-[#edf4f8] text-[#2d526f]"
+                              : "border-[#dce7ef] text-[#7891a3]"
+                          }`}
+                        >
+                          Manual Entry
+                        </button>
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-sm font-semibold text-[#526f83]">
-                        Student ID
-                      </label>
+                    {studentEntryMode === "course" ? (
+                      <div>
+                        <label className="mb-1.5 block text-sm font-semibold text-[#526f83]">
+                          Select Student
+                        </label>
 
-                      <input
-                        required
-                        value={resultForm.studentId}
-                        onChange={(e) =>
-                          updateForm("studentId", e.target.value)
-                        }
-                        placeholder="Enter student ID"
-                        className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
-                      />
-                    </div>
+                        <select
+                          required
+                          value={resultForm.studentId}
+                          onChange={(e) => {
+                            const selected = availableStudents.find(
+                              (user) =>
+                                String(user.id) === String(e.target.value),
+                            );
+
+                            setResultForm((old) => ({
+                              ...old,
+                              student: selected?.name || "",
+                              studentId: selected ? String(selected.id) : "",
+                            }));
+                          }}
+                          className="w-full rounded-xl border border-[#dce7ef] bg-white px-3 py-3 text-sm text-[#263F52] outline-none focus:border-[#5f839b]"
+                        >
+                          <option value="">
+                            Select a student from Course Users
+                          </option>
+
+                          {availableStudents.map((user) => (
+                            <option key={user.id} value={String(user.id)}>
+                              {user.name} — {user.course || "No course"}
+                            </option>
+                          ))}
+                        </select>
+
+                        {availableStudents.length === 0 && (
+                          <p className="mt-2 text-xs text-amber-700">
+                            No students found in Course Users. You can use
+                            Manual Entry.
+                          </p>
+                        )}
+
+                        {resultForm.studentId && (
+                          <div className="mt-3 rounded-xl bg-[#edf4f8] p-3 text-sm text-[#2d526f]">
+                            <p className="font-semibold">
+                              {resultForm.student}
+                            </p>
+                            <p className="mt-1 text-xs">
+                              Student ID: {resultForm.studentId}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1.5 block text-sm font-semibold text-[#526f83]">
+                            Student Name
+                          </label>
+
+                          <input
+                            required
+                            value={resultForm.student}
+                            onChange={(e) =>
+                              updateForm("student", e.target.value)
+                            }
+                            placeholder="Enter student name"
+                            className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1.5 block text-sm font-semibold text-[#526f83]">
+                            Student ID
+                          </label>
+
+                          <input
+                            required
+                            value={resultForm.studentId}
+                            onChange={(e) =>
+                              updateForm("studentId", e.target.value)
+                            }
+                            placeholder="Enter student ID"
+                            className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1447,8 +1678,16 @@ function GradeResults() {
                         min="0.01"
                         step="any"
                         value={resultForm.total}
+                        readOnly={
+                          getExamTotalMarks(
+                            exams.find(
+                              (exam) =>
+                                String(exam.id) === String(resultForm.examId),
+                            ),
+                          ) !== null
+                        }
                         onChange={(e) => updateForm("total", e.target.value)}
-                        placeholder="e.g. 100"
+                        placeholder="Auto-calculated from exam questions"
                         className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
                       />
                     </div>
