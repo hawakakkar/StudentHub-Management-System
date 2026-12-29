@@ -11,7 +11,13 @@ import AdminSidebar from "../components/admin/AdminSidebar";
 import AdminHeader from "../components/admin/AdminHeader";
 
 const AdminLayout = ({ children }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
+    return localStorage.getItem("adminSidebarOpen") === "true";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("adminSidebarOpen", String(isSidebarOpen));
+  }, [isSidebarOpen]);
 
   const navigate = useNavigate();
 

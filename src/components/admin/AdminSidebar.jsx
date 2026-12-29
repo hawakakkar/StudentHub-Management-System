@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import {
@@ -371,11 +371,29 @@ const AdminSidebar = ({
   adminImage,
 }) => {
   const location = useLocation();
-  const [activeMenu, setActiveMenu] = useState("Dashboard");
+
+  const currentParent = menuItems.find((item) =>
+    item.children?.some((child) => location.pathname === child.path)
+  );
+
+  const [activeMenu, setActiveMenu] = useState(
+    currentParent?.name || "Dashboard"
+  );
 
   const [openMenus, setOpenMenus] = useState({
-    Dashboard: true,
+    [currentParent?.name || "Dashboard"]: true,
   });
+
+  useEffect(() => {
+    const matched = menuItems.find((item) =>
+      item.children?.some((child) => location.pathname === child.path)
+    );
+    if (matched) {
+      setActiveMenu(matched.name);
+      setOpenMenus((prev) => ({ ...prev, [matched.name]: true }));
+    }
+  }, [location.pathname]);
+
 
   const toggleMenu = (menuName) => {
     setActiveMenu(menuName);
