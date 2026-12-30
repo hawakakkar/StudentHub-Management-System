@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
+import { loadCourses } from "../../components/admin/courses/courseStorage";
 import {
   FaBookOpen,
   FaPlus,
@@ -17,19 +18,25 @@ import {
 } from "react-icons/fa";
 
 const STORAGE_KEY = "edusphere:modules";
+const SAMPLE_CLEANUP_KEY = "studenthub_sample_data_cleanup_v1";
 
-const CATEGORIES = [
-  "Computer Science",
-  "Programming",
-  "Information Tech",
-  "Mathematics",
-  "Languages",
-  "Science",
-  "Other",
-];
+// Remove the old demo rows once; the user confirmed that no real records exist yet.
+const clearLegacySampleData = () => {
+  try {
+    if (localStorage.getItem(SAMPLE_CLEANUP_KEY) !== "done") {
+      localStorage.removeItem("smartEducationAssignments");
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(SAMPLE_CLEANUP_KEY, "done");
+    }
+  } catch (error) {
+    console.error("Could not clear legacy sample data:", error);
+  }
+};
 
 const emptyForm = {
   title: "",
+  courseId: "",
+  course: "",
   description: "",
   category: "Computer Science",
   lessons: [],
@@ -38,6 +45,7 @@ const emptyForm = {
 };
 
 const readModules = () => {
+  clearLegacySampleData();
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
 
@@ -51,7 +59,9 @@ const readModules = () => {
       id: module.id || `module-${Date.now()}-${Math.random()}`,
       title: module.title || "",
       description: module.description || "",
-      category: module.category || "Other",
+      category: module.category || module.course || "Other",
+      courseId: module.courseId || "",
+      course: module.course || module.category || "",
       lessons: Array.isArray(module.lessons) ? module.lessons : [],
       students: Number(module.students) || 0,
       status: module.status || "Draft",
@@ -108,22 +118,28 @@ const statusClass = (status) => {
 
 const ModulesLessons = () => {
   const [modules, setModules] = useState(readModules);
+  const [courses, setCourses] = useState(loadCourses);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
-  const [categoryFilter, setCategoryFilter] = useState("All Categories");
+  const [categoryFilter, setCategoryFilter] = useState("All Courses");
 
   const [modal, setModal] = useState(null);
   const [selectedModule, setSelectedModule] = useState(null);
 
   const [form, setForm] = useState(emptyForm);
   const [lessonInput, setLessonInput] = useState("");
+  const [lessonUrl, setLessonUrl] = useState("");
+  const [lessonKind, setLessonKind] = useState("Video");
 
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 5;
 
   useEffect(() => {
-    const refresh = () => setModules(readModules());
+    const refresh = () => {
+      setModules(readModules());
+      setCourses(loadCourses());
+    };
 
     const handleStorage = (event) => {
       if (!event.key || event.key === STORAGE_KEY) {
@@ -133,10 +149,12 @@ const ModulesLessons = () => {
 
     window.addEventListener("storage", handleStorage);
     window.addEventListener("edusphereModulesChanged", refresh);
+    window.addEventListener("edusphere-data-updated", refresh);
 
     return () => {
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("edusphereModulesChanged", refresh);
+      window.removeEventListener("edusphere-data-updated", refresh);
     };
   }, []);
 
@@ -159,14 +177,17 @@ const ModulesLessons = () => {
         !query ||
         module.title.toLowerCase().includes(query) ||
         module.description.toLowerCase().includes(query) ||
-        module.category.toLowerCase().includes(query);
+        module.category.toLowerCase().includes(query) ||
+        (module.course || "").toLowerCase().includes(query);
 
       const matchesStatus =
         statusFilter === "All Status" || module.status === statusFilter;
 
       const matchesCategory =
-        categoryFilter === "All Categories" ||
-        module.category === categoryFilter;
+        categoryFilter === "All Courses" ||
+        String(module.courseId || "") === String(categoryFilter) ||
+        (!module.courseId &&
+          (module.course || module.category) === categoryFilter);
 
       return matchesSearch && matchesStatus && matchesCategory;
     });
@@ -203,6 +224,8 @@ const ModulesLessons = () => {
       title: module.title,
       description: module.description,
       category: module.category,
+      courseId: module.courseId || "",
+      course: module.course || module.category || "",
       lessons: [...module.lessons],
       students: module.students,
       status: module.status,
@@ -237,12 +260,17 @@ const ModulesLessons = () => {
           duration: "",
           description: "",
           videoId: "",
-          resources: [],
+          resources: lessonUrl.trim()
+            ? [{ type: lessonKind, url: lessonUrl.trim() }]
+            : [],
+          resourceType: lessonKind,
+          resourceUrl: lessonUrl.trim(),
         },
       ],
     }));
 
     setLessonInput("");
+    setLessonUrl("");
   };
 
   const removeLesson = (index) => {
@@ -259,6 +287,13 @@ const ModulesLessons = () => {
       alert("Please enter the module title.");
       return;
     }
+    const selectedCourse = courses.find(
+      (course) => String(course.id) === String(form.courseId),
+    );
+    if (!selectedCourse) {
+      alert("Please select a course from All Courses.");
+      return;
+    }
 
     const now = new Date().toISOString();
 
@@ -270,6 +305,9 @@ const ModulesLessons = () => {
           ? {
               ...module,
               ...form,
+              courseId: selectedCourse.id,
+              course: selectedCourse.title,
+              category: selectedCourse.title,
               title: form.title.trim(),
               description: form.description.trim(),
               updatedAt: now,
@@ -283,6 +321,9 @@ const ModulesLessons = () => {
             ? crypto.randomUUID()
             : `module-${Date.now()}`,
         ...form,
+        courseId: selectedCourse.id,
+        course: selectedCourse.title,
+        category: selectedCourse.title,
         title: form.title.trim(),
         description: form.description.trim(),
         createdAt: now,
@@ -472,9 +513,11 @@ const ModulesLessons = () => {
               }
               className="w-full rounded-xl border border-[#dce8f0] bg-white px-4 py-3 text-sm text-[#496d85] outline-none focus:border-[#5f839b]"
             >
-              <option>All Categories</option>
-              {CATEGORIES.map((category) => (
-                <option key={category}>{category}</option>
+              <option value="All Courses">All Courses</option>
+              {courses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.title}
+                </option>
               ))}
             </select>
 
@@ -483,7 +526,7 @@ const ModulesLessons = () => {
               onClick={() => {
                 setSearch("");
                 setStatusFilter("All Status");
-                setCategoryFilter("All Categories");
+                setCategoryFilter("All Courses");
                 setCurrentPage(1);
               }}
               className="rounded-xl border border-[#dce8f0] px-5 py-3 text-sm font-semibold text-[#496d85] transition hover:bg-[#edf5fa]"
@@ -672,8 +715,8 @@ const ModulesLessons = () => {
 
         {/* Add / Edit Modal */}
         {(modal === "add" || modal === "edit") && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#172f42]/50 p-4">
-            <div className="my-6 w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#172f42]/50 p-4">
+            <div className="flex max-h-[78vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
               <div className="flex items-center justify-between border-b border-[#e5edf3] px-6 py-5">
                 <div>
                   <h2 className="text-xl font-bold text-[#263F52]">
@@ -694,7 +737,10 @@ const ModulesLessons = () => {
                 </button>
               </div>
 
-              <form onSubmit={handleSave} className="space-y-5 p-6">
+              <form
+                onSubmit={handleSave}
+                className="min-h-0 space-y-5 overflow-y-auto p-6"
+              >
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#496d85]">
                     Module Title *
@@ -731,19 +777,24 @@ const ModulesLessons = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-[#496d85]">
-                      Category
+                      Course *
                     </label>
 
                     <select
-                      value={form.category}
-                      onChange={(event) =>
-                        updateForm("category", event.target.value)
-                      }
+                      value={form.courseId}
+                      onChange={(event) => {
+                        const selected = courses.find(
+                          (course) => String(course.id) === event.target.value,
+                        );
+                        updateForm("courseId", event.target.value);
+                        updateForm("course", selected?.title || "");
+                        updateForm("category", selected?.title || "");
+                      }}
                       className="w-full rounded-xl border border-[#dce8f0] px-4 py-3 text-sm outline-none focus:border-[#5f839b]"
                     >
-                      {CATEGORIES.map((category) => (
-                        <option key={category} value={category}>
-                          {category}
+                      {courses.map((course) => (
+                        <option key={course.id} value={course.id}>
+                          {course.title}
                         </option>
                       ))}
                     </select>
@@ -804,6 +855,21 @@ const ModulesLessons = () => {
                       className="min-w-0 flex-1 rounded-xl border border-[#dce8f0] px-4 py-3 text-sm outline-none focus:border-[#5f839b]"
                     />
 
+                    <select
+                      value={lessonKind}
+                      onChange={(event) => setLessonKind(event.target.value)}
+                      className="rounded-xl border border-[#dce8f0] px-3 text-sm"
+                    >
+                      <option value="Video">Video</option>
+                      <option value="Document">Document</option>
+                    </select>
+                    <input
+                      type="url"
+                      value={lessonUrl}
+                      onChange={(event) => setLessonUrl(event.target.value)}
+                      placeholder="Video or document URL (optional)"
+                      className="min-w-0 flex-1 rounded-xl border border-[#dce8f0] px-3 py-3 text-sm"
+                    />
                     <button
                       type="button"
                       onClick={addLesson}
