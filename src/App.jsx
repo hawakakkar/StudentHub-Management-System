@@ -2,6 +2,7 @@
 import { Routes, Route } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
+import DynamicWebsitePage from "./pages/DynamicWebsitePage";
 import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
 
@@ -9,11 +10,17 @@ import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import SystemAnalytics from "./pages/admin/SystemAnalytics";
 import ActivityOverview from "./pages/admin/ActivityOverview";
-
+import DepartmentsPrograms from "./pages/admin/DepartmentsPrograms";
+import AcademicYearsSemesters from "./pages/admin/AcademicYearsSemesters";
+import ClassesSubjects from "./pages/admin/ClassesSubjects";
 import MyCourses from "./pages/MyCourses";
+import CourseManagement from "./pages/admin/CourseManagement";
+import CreateUpdateCourse from "./pages/admin/CreateUpdateCourse";
 import Grades from "./pages/Grades";
 
 import AllUsers from "./pages/admin/AllUsers";
+import CourseUsers from "./pages/admin/CourseUsers";
+import CourseEnrollmentRequests from "./pages/admin/CourseEnrollmentRequests";
 import CreateUpdateUser from "./pages/admin/CreateUpdateUser";
 import RolePermissions from "./pages/admin/RolePermissions";
 import AccessLogs from "./pages/admin/AccessLogs";
@@ -26,7 +33,8 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ExamCategoriesQuestions from "./pages/admin/ExamCategoriesQuestions";
 import ExamManagement from "./pages/admin/ExamManagement";
 import GradeResults from "./pages/admin/GradeResults";
-
+import MenusPages from "./pages/admin/MenusPages";
+import SlidersAdvertising from "./pages/admin/SlidersAdvertising";
 import CourseProgress from "./pages/admin/CourseProgress";
 import ProgressReports from "./pages/admin/ProgressReports";
 import Attendance from "./pages/admin/Attendance";
@@ -72,6 +80,78 @@ function App() {
       {/* Admin Pages */}
       <Route path="/pages/admin/analytics" element={<SystemAnalytics />} />
       <Route path="/pages/admin/activity" element={<ActivityOverview />} />
+      <Route
+        path="/pages/admin/departments-programs"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <DepartmentsPrograms />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/academic-years"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AcademicYearsSemesters />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/classes-subjects"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ClassesSubjects />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/courses"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CourseManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/manage-courses"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CreateUpdateCourse />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/course-users"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CourseUsers />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/course-enrollment"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CourseEnrollmentRequests />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/website-pages"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <MenusPages />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/sliders-advertising"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <SlidersAdvertising />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/pages/admin/users" element={<AllUsers />} />
       <Route path="/pages/admin/create" element={<CreateUpdateUser />} />
 
