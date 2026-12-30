@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
-import { loadCourses } from "../../components/admin/courses/courseStorage";
 import {
   FileText,
   CalendarDays,
@@ -37,6 +36,119 @@ const STORAGE_KEY = "edusphere_exams_v1";
 const CATEGORIES_STORAGE_KEY = "edusphere_categories_v1";
 const QUESTIONS_STORAGE_KEY = "edusphere_questions_v1";
 
+const initialExams = [
+  {
+    id: 1,
+    title: "Mathematics Final Exam",
+    category: "Mathematics",
+    type: "MCQ",
+    duration: 90,
+    passMark: 60,
+    status: "Published",
+    participants: 320,
+    date: "2025-05-16",
+    taken: 280,
+    passed: 230,
+    questionIds: [],
+  },
+  {
+    id: 2,
+    title: "Programming Quiz #2",
+    category: "Programming",
+    type: "MCQ",
+    duration: 45,
+    passMark: 70,
+    status: "Active",
+    participants: 250,
+    date: "2025-05-15",
+    taken: 190,
+    passed: 150,
+    questionIds: [],
+  },
+  {
+    id: 3,
+    title: "Chemistry Midterm",
+    category: "Chemistry",
+    type: "MCQ",
+    duration: 60,
+    passMark: 65,
+    status: "Draft",
+    participants: 180,
+    date: "2025-05-14",
+    taken: 0,
+    passed: 0,
+    questionIds: [],
+  },
+  {
+    id: 4,
+    title: "Physics Test",
+    category: "Physics",
+    type: "Essay",
+    duration: 90,
+    passMark: 60,
+    status: "Published",
+    participants: 220,
+    date: "2025-05-12",
+    taken: 180,
+    passed: 145,
+    questionIds: [],
+  },
+  {
+    id: 5,
+    title: "Science Quiz",
+    category: "Science",
+    type: "MCQ",
+    duration: 30,
+    passMark: 50,
+    status: "Active",
+    participants: 270,
+    date: "2025-05-10",
+    taken: 210,
+    passed: 170,
+    questionIds: [],
+  },
+  {
+    id: 6,
+    title: "English Grammar Test",
+    category: "English Language",
+    type: "MCQ",
+    duration: 40,
+    passMark: 60,
+    status: "Pending Review",
+    participants: 100,
+    date: "2025-05-09",
+    taken: 0,
+    passed: 0,
+    questionIds: [],
+  },
+  {
+    id: 7,
+    title: "History Assessment",
+    category: "History",
+    type: "Essay",
+    duration: 60,
+    passMark: 55,
+    status: "Published",
+    participants: 150,
+    date: "2025-05-08",
+    taken: 120,
+    passed: 90,
+    questionIds: [],
+  },
+];
+
+const defaultCategories = [
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Programming",
+  "English Language",
+  "History",
+  "Science",
+  "Computer Science",
+  "General Knowledge",
+];
+
 const categoryIcons = {
   Mathematics: Pi,
   Physics: Atom,
@@ -53,9 +165,8 @@ const emptyForm = {
   title: "",
   category: "",
   type: "MCQ",
-  examType: "Midterm",
   duration: "60",
-  passMark: "10",
+  passMark: "60",
   status: "Draft",
   participants: "0",
   date: new Date().toISOString().slice(0, 10),
@@ -82,18 +193,44 @@ function readArrayFromStorage(key, fallback = []) {
 }
 
 function loadExams() {
-  const validCategories = new Set(loadCourses().map((course) => course.title));
-  return readArrayFromStorage(STORAGE_KEY, []).filter(
-    (exam) =>
-      exam?.publishedFromCategory === true &&
-      validCategories.has(exam.category),
-  );
+  return readArrayFromStorage(STORAGE_KEY, initialExams);
 }
 
 // ExamCategoriesQuestions stores category records as { id, name }.
 // This loader also accepts legacy string entries.
 function loadCategories() {
-  return loadCourses().map((course) => course.title);
+  try {
+    const raw = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+    if (raw === null) return defaultCategories;
+
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.categories)
+        ? parsed.categories
+        : [];
+
+    const names = list
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (!item || typeof item !== "object") return "";
+        return String(
+          item.name ?? item.categoryName ?? item.label ?? item.title ?? "",
+        ).trim();
+      })
+      .filter(Boolean);
+
+    // Keep the page usable if the stored list is empty or has an older format.
+    const result = names.length ? names : defaultCategories;
+    return result.filter(
+      (name, index, all) =>
+        all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) ===
+        index,
+    );
+  } catch (error) {
+    console.error("Could not load categories from localStorage:", error);
+    return defaultCategories;
+  }
 }
 
 function loadQuestions() {
@@ -216,38 +353,54 @@ function StatCard({ title, value, icon: Icon, color }) {
   );
 }
 
-function ExamOverview({ exams }) {
-  const summary = useMemo(() => {
-    const published = exams.filter((exam) => exam.status === "Published");
-    const drafts = exams.filter((exam) => exam.status === "Draft");
-    const countByType = (items, type) =>
-      items.filter((exam) => (exam.examType || "Midterm") === type).length;
+function ExamOverview({ exams, range, setRange }) {
+  const data = useMemo(() => {
+    const days = range === "7 Days" ? 7 : range === "30 Days" ? 30 : 90;
+    const interval = Math.max(1, Math.floor(days / 7));
+    return Array.from({ length: 7 }, (_, index) => {
+      const start = getDateDaysAgo(days - (index + 1) * interval);
+      const end = getDateDaysAgo(days - index * interval);
+      const matching = exams.filter(
+        (exam) => exam.date >= start && exam.date <= end,
+      );
+      return {
+        label:
+          range === "7 Days"
+            ? new Date(`${end}T00:00:00`).toLocaleDateString("en-US", {
+                weekday: "short",
+              })
+            : range === "30 Days"
+              ? `Week ${index + 1}`
+              : `Period ${index + 1}`,
+        taken: matching.reduce(
+          (sum, exam) => sum + (Number(exam.taken) || 0),
+          0,
+        ),
+        passed: matching.reduce(
+          (sum, exam) => sum + (Number(exam.passed) || 0),
+          0,
+        ),
+      };
+    });
+  }, [exams, range]);
 
-    return {
-      published: published.length,
-      drafts: drafts.length,
-      midtermPublished: countByType(published, "Midterm"),
-      finalPublished: countByType(published, "Final"),
-      midtermDraft: countByType(drafts, "Midterm"),
-      finalDraft: countByType(drafts, "Final"),
-    };
-  }, [exams]);
-
-  const bars = [
-    {
-      label: "Midterm Published",
-      value: summary.midtermPublished,
-      color: "#4b9bd2",
-    },
-    {
-      label: "Final Published",
-      value: summary.finalPublished,
-      color: "#4b9bd2",
-    },
-    { label: "Midterm Draft", value: summary.midtermDraft, color: "#d7a779" },
-    { label: "Final Draft", value: summary.finalDraft, color: "#d7a779" },
-  ];
-  const maxValue = Math.max(1, ...bars.map((bar) => bar.value));
+  const totalTaken = data.reduce((sum, item) => sum + item.taken, 0);
+  const totalPassed = data.reduce((sum, item) => sum + item.passed, 0);
+  const passRate = totalTaken
+    ? Math.round((totalPassed / totalTaken) * 100)
+    : 0;
+  const maxValue = Math.max(
+    100,
+    ...data.map((item) => Math.max(item.taken, item.passed)),
+  );
+  const makePoints = (key) =>
+    data
+      .map((item, index) => {
+        const x = 10 + index * (580 / Math.max(1, data.length - 1));
+        const y = 130 - (item[key] / maxValue) * 115;
+        return `${x},${y}`;
+      })
+      .join(" ");
 
   return (
     <div className="rounded-2xl border border-[#e6eef4] bg-white p-4 shadow-sm">
@@ -256,59 +409,100 @@ function ExamOverview({ exams }) {
           <ChartNoAxesCombined size={21} className="text-[#5f839b]" />
           <h2 className="font-bold text-[#263F52]">Exam Overview</h2>
         </div>
-        <div className="flex items-center gap-4 text-xs text-[#526f83]">
-          <span className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#4b9bd2]" />
-            Published
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#d7a779]" />
-            Draft
-          </span>
+        <div className="flex items-center gap-1 rounded-xl bg-[#f3f7fa] p-1">
+          {["7 Days", "30 Days", "90 Days"].map((item) => (
+            <button
+              key={item}
+              onClick={() => setRange(item)}
+              className={`rounded-lg px-3 py-2 text-xs font-semibold ${range === item ? "bg-[#e0edf7] text-[#2d526f]" : "text-[#7891a3]"}`}
+            >
+              {item}
+            </button>
+          ))}
         </div>
       </div>
-
-      <div className="mb-5 grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-[#eff7fc] px-4 py-3">
-          <p className="text-xs font-medium text-[#5f839b]">Published Exams</p>
-          <p className="mt-1 text-2xl font-bold text-[#263F52]">
-            {summary.published}
-          </p>
-          <p className="mt-1 text-xs text-[#7891a3]">
-            Midterm: {summary.midtermPublished} · Final:{" "}
-            {summary.finalPublished}
-          </p>
-        </div>
-        <div className="rounded-xl bg-[#fbf5ef] px-4 py-3">
-          <p className="text-xs font-medium text-[#9b7958]">Draft Exams</p>
-          <p className="mt-1 text-2xl font-bold text-[#263F52]">
-            {summary.drafts}
-          </p>
-          <p className="mt-1 text-xs text-[#9b856f]">
-            Midterm: {summary.midtermDraft} · Final: {summary.finalDraft}
-          </p>
-        </div>
+      <div className="mb-3 flex justify-center gap-5 text-xs text-[#526f83]">
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#4b9bd2]" />
+          Taken
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#d7a779]" />
+          Passed
+        </span>
       </div>
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {bars.map((bar) => (
-          <div key={bar.label} className="flex min-w-0 flex-col items-center">
-            <div className="flex h-36 w-full items-end justify-center rounded-xl bg-[#f7fafc] px-3 pb-2">
-              <div
-                className="w-full max-w-12 rounded-t-lg transition-all"
-                style={{
-                  height: `${Math.max(6, (bar.value / maxValue) * 112)}px`,
-                  backgroundColor: bar.color,
-                }}
-                title={`${bar.label}: ${bar.value}`}
-              />
-            </div>
-            <p className="mt-2 text-center text-xs font-semibold text-[#526f83]">
-              {bar.label}
-            </p>
-            <p className="mt-1 text-sm font-bold text-[#263F52]">{bar.value}</p>
+      <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_135px]">
+        <div className="min-w-0">
+          <svg
+            viewBox="0 0 600 150"
+            className="w-full overflow-visible"
+            role="img"
+            aria-label="Exam activity chart"
+          >
+            {[15, 44, 73, 102, 131].map((y) => (
+              <line key={y} x1="0" x2="590" y1={y} y2={y} stroke="#e8eff4" />
+            ))}
+            <polyline
+              points={makePoints("taken")}
+              fill="none"
+              stroke="#4b9bd2"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <polyline
+              points={makePoints("passed")}
+              fill="none"
+              stroke="#d7a779"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {data.map((item, index) => {
+              const x = 10 + index * (580 / Math.max(1, data.length - 1));
+              return (
+                <g key={index}>
+                  <circle
+                    cx={x}
+                    cy={130 - (item.taken / maxValue) * 115}
+                    r="4"
+                    fill="#4b9bd2"
+                  />
+                  <circle
+                    cx={x}
+                    cy={130 - (item.passed / maxValue) * 115}
+                    r="4"
+                    fill="#d7a779"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+          <div className="mt-2 flex justify-between text-[11px] text-[#7891a3]">
+            {data.map((item, index) => (
+              <span key={index}>{item.label}</span>
+            ))}
           </div>
-        ))}
+        </div>
+        <div className="flex flex-col items-center justify-center rounded-2xl bg-[#eff7fc] px-3 py-5">
+          <div
+            className="flex h-28 w-28 items-center justify-center rounded-full"
+            style={{
+              background: `conic-gradient(#4b9bd2 ${passRate}%, #d7e8f3 ${passRate}% 100%)`,
+            }}
+          >
+            <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full bg-[#eff7fc]">
+              <span className="text-2xl font-bold text-[#263F52]">
+                {passRate}%
+              </span>
+              <span className="text-xs text-[#5f839b]">Pass Rate</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex justify-center gap-5 text-xs text-[#7891a3]">
+        <span>Taken: {totalTaken.toLocaleString("en-US")}</span>
+        <span>Passed: {totalPassed.toLocaleString("en-US")}</span>
       </div>
     </div>
   );
@@ -317,7 +511,6 @@ function ExamOverview({ exams }) {
 export default function ExamManagement() {
   const [exams, setExams] = useState(loadExams);
   const [categories, setCategories] = useState(loadCategories);
-  const [courses, setCourses] = useState(loadCourses);
   const [questions, setQuestions] = useState(loadQuestions);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All Categories");
@@ -347,8 +540,6 @@ export default function ExamManagement() {
   useEffect(() => {
     const refreshData = () => {
       const latestCategories = loadCategories();
-      const latestCourses = loadCourses();
-      setCourses(latestCourses);
       const latestQuestions = loadQuestions();
       const latestExams = loadExams();
       setCategories((old) =>
@@ -444,14 +635,8 @@ export default function ExamManagement() {
       questions.filter(
         (question) =>
           normalize(question.category) === normalize(form.category) &&
-          (!question.courseId ||
-            String(question.courseId) ===
-              String(
-                courses.find((course) => course.title === form.category)?.id,
-              )) &&
           normalizeQuestionType(question.type) ===
             normalizeQuestionType(form.type) &&
-          (question.examType || "Midterm") === form.examType &&
           Boolean(questionText(question).trim()),
       ),
     [questions, form.category, form.type],
@@ -494,9 +679,6 @@ export default function ExamManagement() {
         (question) =>
           sameId(question.id, id) &&
           normalize(question.category) === normalize(exam.category) &&
-          (!question.courseId ||
-            !exam.courseId ||
-            String(question.courseId) === String(exam.courseId)) &&
           normalize(question.type) === normalize(exam.type),
       ),
     );
@@ -505,9 +687,8 @@ export default function ExamManagement() {
       title: exam.title || "",
       category: exam.category || "",
       type: exam.type || "MCQ",
-      examType: exam.examType || "Midterm",
       duration: String(exam.duration ?? 60),
-      passMark: String(exam.passMark ?? (exam.examType === "Final" ? 20 : 10)),
+      passMark: String(exam.passMark ?? 60),
       status: exam.status || "Draft",
       participants: String(exam.participants ?? 0),
       date: exam.date || "",
@@ -544,9 +725,8 @@ export default function ExamManagement() {
       return alert("Please complete all required fields.");
     if (!Number.isInteger(duration) || duration < 1)
       return alert("Duration must be a positive whole number.");
-    const examMaximum = form.examType === "Final" ? 40 : 20;
-    if (!Number.isFinite(passMark) || passMark < 0 || passMark > examMaximum)
-      return alert(`Pass mark must be between 0 and ${examMaximum}.`);
+    if (!Number.isFinite(passMark) || passMark < 0 || passMark > 100)
+      return alert("Pass mark must be between 0 and 100.");
     if (!Number.isInteger(participants) || participants < 0)
       return alert("Participants must be zero or a positive whole number.");
     if (
@@ -566,47 +746,19 @@ export default function ExamManagement() {
         (question) =>
           sameId(question.id, id) &&
           normalize(question.category) === normalize(form.category) &&
-          (!question.courseId ||
-            String(question.courseId) ===
-              String(
-                courses.find((course) => course.title === form.category)?.id,
-              )) &&
           normalizeQuestionType(question.type) ===
-            normalizeQuestionType(form.type) &&
-          (question.examType || "Midterm") === form.examType,
+            normalizeQuestionType(form.type),
       ),
     );
     if (!selectedQuestionIds.length)
       return alert("Please select at least one question for this exam.");
 
-    const totalMarks = selectedQuestionIds.reduce((sum, id) => {
-      const question = latestQuestions.find((item) => sameId(item.id, id));
-      const points = Number(question?.points ?? 1);
-      return sum + (Number.isFinite(points) && points > 0 ? points : 1);
-    }, 0);
-
-    const expectedCount = form.examType === "Final" ? 10 : 5;
-    const expectedTotal = form.examType === "Final" ? 40 : 20;
-    if (selectedQuestionIds.length !== expectedCount)
-      return alert(
-        `${form.examType} requires exactly ${expectedCount} questions.`,
-      );
-    if (totalMarks !== expectedTotal)
-      return alert(
-        `${form.examType} questions must total exactly ${expectedTotal} marks. Current total: ${totalMarks}.`,
-      );
-
     const examData = {
       title,
-      totalMarks,
       category: form.category,
-      courseId:
-        courses.find((course) => course.title === form.category)?.id ?? null,
       type: form.type,
-      examType: form.examType,
       duration,
       passMark,
-      passMarkPercent: (passMark / (form.examType === "Final" ? 40 : 20)) * 100,
       status: form.status,
       participants,
       date: form.date,
@@ -639,23 +791,6 @@ export default function ExamManagement() {
     setForm(emptyForm);
   };
 
-  const handleTogglePublish = (exam) => {
-    const nextStatus = exam.status === "Published" ? "Draft" : "Published";
-    setExams((old) =>
-      old.map((item) => {
-        const belongsToSamePublishedCategory =
-          exam.publishedFromCategory === true &&
-          item.publishedFromCategory === true &&
-          item.category === exam.category &&
-          sameId(item.courseId, exam.courseId);
-        return sameId(item.id, exam.id) || belongsToSamePublishedCategory
-          ? { ...item, status: nextStatus }
-          : item;
-      }),
-    );
-    window.dispatchEvent(new Event("edusphere-data-updated"));
-  };
-
   const handleDeleteExam = (id) => {
     if (
       !window.confirm(
@@ -666,16 +801,6 @@ export default function ExamManagement() {
     setExams((old) => old.filter((exam) => !sameId(exam.id, id)));
     if (viewingExam && sameId(viewingExam.id, id)) setViewingExam(null);
   };
-
-  const getExamTotalMarks = (exam, sourceQuestions = questions) =>
-    (Array.isArray(exam?.questionIds) ? exam.questionIds : []).reduce(
-      (sum, id) => {
-        const question = sourceQuestions.find((item) => sameId(item.id, id));
-        const points = Number(question?.points ?? 1);
-        return sum + (Number.isFinite(points) && points > 0 ? points : 1);
-      },
-      0,
-    );
 
   const selectedCount = (exam) =>
     Array.isArray(exam.questionIds) ? exam.questionIds.length : 0;
@@ -737,7 +862,7 @@ export default function ExamManagement() {
         </div>
 
         <div className="mb-5 grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
-          <ExamOverview exams={exams} />
+          <ExamOverview exams={exams} range={range} setRange={setRange} />
           <div className="rounded-2xl border border-[#e6eef4] bg-white p-4 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -885,17 +1010,16 @@ export default function ExamManagement() {
             </div>
           )}
           <div className="w-full overflow-x-auto rounded-xl border border-[#e7eef4]">
-            <table className="w-full min-w-[1050px] border-collapse text-left">
+            <table className="w-full min-w-[850px] border-collapse text-left">
               <thead>
                 <tr className="bg-[#edf4f9] text-sm text-[#263F52]">
                   {[
                     "Title",
                     "Category",
-                    "Exam",
-                    "Question Type",
+                    "Type",
                     "Questions",
                     "Duration",
-                    "Pass Mark / Total",
+                    "Pass Mark",
                     "Status",
                     "Actions",
                   ].map((label) => (
@@ -924,10 +1048,7 @@ export default function ExamManagement() {
                         {exam.category}
                       </td>
                       <td className="px-3 py-3 text-sm text-[#526f83]">
-                        {exam.examType || "Midterm"}
-                      </td>
-                      <td className="px-3 py-3 text-sm text-[#526f83]">
-                        {exam.type || "Mixed"}
+                        {exam.type}
                       </td>
                       <td className="px-3 py-3 text-sm text-[#526f83]">
                         {selectedCount(exam)}
@@ -936,8 +1057,7 @@ export default function ExamManagement() {
                         {exam.duration} min
                       </td>
                       <td className="px-3 py-3 text-sm text-[#526f83]">
-                        {Number(exam.passMark ?? 0)} /{" "}
-                        {Number(exam.totalMarks ?? getExamTotalMarks(exam))}
+                        {exam.passMark}%
                       </td>
                       <td className="px-3 py-3">
                         <StatusBadge status={exam.status} />
@@ -973,7 +1093,7 @@ export default function ExamManagement() {
                 {!visibleExams.length && (
                   <tr>
                     <td
-                      colSpan="9"
+                      colSpan="8"
                       className="px-4 py-12 text-center text-sm text-[#7891a3]"
                     >
                       No exams found. Try changing your filters.
@@ -1082,7 +1202,7 @@ export default function ExamManagement() {
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-[#263F52]">
-                      Question Type
+                      Exam Type
                     </label>
                     <select
                       value={form.type}
@@ -1092,26 +1212,6 @@ export default function ExamManagement() {
                       <option value="MCQ">MCQ</option>
                       <option value="Essay">Essay</option>
                       <option value="Short Answer">Short Answer</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-[#263F52]">
-                      Exam Type
-                    </label>
-                    <select
-                      value={form.examType}
-                      onChange={(e) => {
-                        updateForm("examType", e.target.value);
-                        updateForm(
-                          "passMark",
-                          e.target.value === "Final" ? "20" : "10",
-                        );
-                        updateForm("questionIds", []);
-                      }}
-                      className="w-full rounded-xl border border-[#dce7ef] bg-white px-4 py-3 text-sm"
-                    >
-                      <option value="Midterm">Midterm (20 Marks)</option>
-                      <option value="Final">Final (40 Marks)</option>
                     </select>
                   </div>
                 </div>
@@ -1129,8 +1229,8 @@ export default function ExamManagement() {
                   </div>
                   <p className="mb-3 text-xs leading-5 text-[#7891a3]">
                     Questions are loaded from Exam Categories &amp; Questions.
-                    Only questions matching the selected category, question type
-                    and Midterm/Final exam type are displayed.
+                    Only questions matching the selected category and exam type
+                    are displayed.
                   </p>
                   {!form.category ? (
                     <p className="rounded-lg bg-white p-4 text-center text-sm text-[#7891a3]">
@@ -1173,8 +1273,7 @@ export default function ExamManagement() {
                                 {questionText(question)}
                               </span>
                               <span className="mt-1 block text-xs text-[#7891a3]">
-                                {question.type} • {Number(question.points ?? 1)}{" "}
-                                mark(s)
+                                {question.type}
                                 {question.difficulty
                                   ? ` • ${question.difficulty}`
                                   : ""}
@@ -1188,19 +1287,6 @@ export default function ExamManagement() {
                   <div className="mt-3 flex items-center justify-between border-t border-[#e4edf3] pt-3 text-xs text-[#7891a3]">
                     <span>Available: {availableQuestions.length}</span>
                     <span>Selected: {form.questionIds.length}</span>
-                    <span>
-                      Total Marks:{" "}
-                      {form.questionIds.reduce((sum, id) => {
-                        const item = questions.find((question) =>
-                          sameId(question.id, id),
-                        );
-                        const points = Number(item?.points ?? 1);
-                        return (
-                          sum +
-                          (Number.isFinite(points) && points > 0 ? points : 1)
-                        );
-                      }, 0)}
-                    </span>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1220,13 +1306,13 @@ export default function ExamManagement() {
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-[#263F52]">
-                      Pass Mark (Marks)
+                      Pass Mark (%)
                     </label>
                     <input
                       required
                       type="number"
                       min="0"
-                      max={form.examType === "Final" ? 40 : 20}
+                      max="100"
                       value={form.passMark}
                       onChange={(e) => updateForm("passMark", e.target.value)}
                       className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm"
@@ -1337,12 +1423,7 @@ export default function ExamManagement() {
                     ["CATEGORY", viewingExam.category],
                     ["TYPE", viewingExam.type],
                     ["DURATION", `${viewingExam.duration} minutes`],
-                    ["EXAM TYPE", viewingExam.examType || "Midterm"],
-                    ["QUESTION TYPE", viewingExam.type || "Mixed"],
-                    [
-                      "PASS MARK",
-                      `${Number(viewingExam.passMark ?? 0)} / ${Number(viewingExam.totalMarks ?? getExamTotalMarks(viewingExam))}`,
-                    ],
+                    ["PASS MARK", `${viewingExam.passMark}%`],
                     [
                       "PARTICIPANTS",
                       Number(viewingExam.participants || 0).toLocaleString(
@@ -1366,16 +1447,7 @@ export default function ExamManagement() {
                   </p>
                   <StatusBadge status={viewingExam.status} />
                 </div>
-                <div className="grid grid-cols-3 gap-4 rounded-xl bg-[#f4f8fb] p-4">
-                  <div>
-                    <p className="text-xs text-[#7891a3]">Total Marks</p>
-                    <p className="mt-1 text-lg font-bold text-[#263F52]">
-                      {Number(
-                        viewingExam.totalMarks ??
-                          getExamTotalMarks(viewingExam),
-                      ).toLocaleString("en-US")}
-                    </p>
-                  </div>
+                <div className="grid grid-cols-2 gap-4 rounded-xl bg-[#f4f8fb] p-4">
                   <div>
                     <p className="text-xs text-[#7891a3]">Taken</p>
                     <p className="mt-1 text-lg font-bold text-[#263F52]">

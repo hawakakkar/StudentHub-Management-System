@@ -26,7 +26,7 @@ const STORAGE = {
   teachers: "smartEducationTeachers",
   admins: "smartEducationAdmins",
   mainAdmin: "smartEducationAdmin",
-  theme: "theme",
+  theme: "smartEducationTheme",
   language: "smartEducationLanguage",
   readNotifications: "smartEducationReadNotifications",
 };
@@ -499,9 +499,7 @@ const AdminHeader = () => {
                         type="button"
                         onClick={() => markNotificationAsRead(item.id)}
                         className={`flex w-full gap-3 border-b border-[#EEECE7] px-4 py-3 text-left transition hover:bg-[#F6F9FB] dark:border-slate-700 dark:hover:bg-slate-800 ${
-                          isRead
-                            ? "opacity-60"
-                            : "bg-[#F4F8FB] dark:bg-slate-800"
+                          isRead ? "opacity-60" : "bg-[#F4F8FB]"
                         }`}
                       >
                         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E7F0F6] text-[#39799d]">
