@@ -49,6 +49,9 @@ import AIReportsRecommendations from "./pages/admin/AIReportsRecommendations";
 import ApiConnectedServices from "./pages/admin/ApiConnectedServices";
 import GeneralSettings from "./pages/admin/GeneralSettings";
 import NotificationTemplates from "./pages/admin/NotificationTemplates";
+import ActivityLogs from "./pages/admin/ActivityLogs";
+import LoginHistory from "./pages/admin/LoginHistory";
+
 import "./App.css";
 
 function App() {
@@ -203,6 +206,12 @@ function App() {
         path="/pages/admin/student-performance-insights"
         element={<StudentPerformanceInsights />}
       />
+
+      <Route path="/pages/admin/exam-management" element={<ExamManagement />} />
+
+      <Route path="/pages/admin/grade-results" element={<GradeResults />} />
+
+      <Route path="/pages/admin/course-progress" element={<CourseProgress />} />
       <Route
         path="/pages/admin/at-risk-student-detection"
         element={<AtRiskStudentDetection />}
@@ -234,6 +243,22 @@ function App() {
         element={
           <ProtectedRoute allowedRole="admin">
             <ClassesSubjects />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/activity-logs"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ActivityLogs />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/login-history"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <LoginHistory />
           </ProtectedRoute>
         }
       />
