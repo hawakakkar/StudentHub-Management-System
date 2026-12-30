@@ -147,11 +147,6 @@ const menuItems = [
         icon: BookMarked,
       },
       {
-        name: "Learning Resources",
-        path: "/pages/admin/learning-resources",
-        icon: Library,
-      },
-      {
         name: "Assignments",
         path: "/pages/admin/assignments",
         icon: ClipboardCheck,

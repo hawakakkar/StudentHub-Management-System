@@ -23,6 +23,11 @@ import {
 } from "react-icons/fa";
 
 import AdminLayout from "../../layouts/AdminLayout";
+import { loadCourses } from "../../components/admin/courses/courseStorage";
+import {
+  COURSE_USERS_KEY,
+  getStoredList,
+} from "../../components/admin/courses/courseUsersData";
 
 /* =========================
    LOCAL STORAGE
@@ -30,68 +35,20 @@ import AdminLayout from "../../layouts/AdminLayout";
 
 const STORAGE_KEY = "smartEducationAssignments";
 
-const DEFAULT_ASSIGNMENTS = [
-  {
-    id: "assignment-1",
-    title: "Mathematics Quiz #1",
-    course: "Mathematics",
-    description: "Complete the first mathematics quiz.",
-    dueDate: "2026-12-20",
-    submissions: 28,
-    totalStudents: 35,
-    status: "Open",
-    type: "Quiz",
-    createdAt: "2026-12-10",
-  },
-  {
-    id: "assignment-2",
-    title: "Python Project",
-    course: "Programming",
-    description: "Build a small Python application.",
-    dueDate: "2026-12-18",
-    submissions: 22,
-    totalStudents: 30,
-    status: "Review",
-    type: "Project",
-    createdAt: "2026-12-09",
-  },
-  {
-    id: "assignment-3",
-    title: "Science Lab Report",
-    course: "Science",
-    description: "Prepare and submit your laboratory report.",
-    dueDate: "2026-12-15",
-    submissions: 30,
-    totalStudents: 30,
-    status: "Closed",
-    type: "Report",
-    createdAt: "2026-12-08",
-  },
-  {
-    id: "assignment-4",
-    title: "History Essay",
-    course: "History",
-    description: "Write an essay about the selected history topic.",
-    dueDate: "2026-12-01",
-    submissions: 25,
-    totalStudents: 30,
-    status: "Overdue",
-    type: "Essay",
-    createdAt: "2026-12-07",
-  },
-  {
-    id: "assignment-5",
-    title: "Art Project",
-    course: "Art",
-    description: "Create and submit your final art project.",
-    dueDate: "2026-12-25",
-    submissions: 12,
-    totalStudents: 25,
-    status: "Open",
-    type: "Project",
-    createdAt: "2026-12-06",
-  },
-];
+const DEFAULT_ASSIGNMENTS = [];
+const ASSIGNMENTS_RESET_KEY = "studenthub_assignments_reset_v2";
+
+// Remove the old demo rows once; the user confirmed that no real records exist yet.
+const clearLegacySampleData = () => {
+  try {
+    if (localStorage.getItem(ASSIGNMENTS_RESET_KEY) !== "done") {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(ASSIGNMENTS_RESET_KEY, "done");
+    }
+  } catch (error) {
+    console.error("Could not reset assignments:", error);
+  }
+};
 
 const readJSON = (key, fallback) => {
   try {
@@ -104,6 +61,7 @@ const readJSON = (key, fallback) => {
 };
 
 const readAssignments = () => {
+  clearLegacySampleData();
   const saved = readJSON(STORAGE_KEY, null);
 
   if (saved === null) {
@@ -211,12 +169,30 @@ const getStatusStyle = (status) => {
 
 const Assignments = () => {
   const [assignments, setAssignments] = useState(readAssignments);
+  const [availableCourses, setAvailableCourses] = useState(loadCourses);
+  const [courseUsers, setCourseUsers] = useState(() =>
+    getStoredList(COURSE_USERS_KEY, []),
+  );
+  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const STUDENT_GRADES_KEY = "studenthub_assignment_student_grades_v1";
+  const [studentGrades, setStudentGrades] = useState(() =>
+    readJSON("studenthub_assignment_student_grades_v1", []),
+  );
+  const [showStudentModal, setShowStudentModal] = useState(false);
+  const [studentGradeDraft, setStudentGradeDraft] = useState({
+    courseId: "",
+    studentId: "",
+    completedCount: "0",
+    marksEarned: "0",
+    finalGrade: "0",
+  });
 
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("All Courses");
   const [statusFilter, setStatusFilter] = useState("All Statuses");
   const [typeFilter, setTypeFilter] = useState("All Types");
-  const [dateFilter, setDateFilter] = useState("This Month");
+  const [dateFilter, setDateFilter] = useState("All Dates");
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
@@ -225,6 +201,16 @@ const Assignments = () => {
   const [editingAssignment, setEditingAssignment] = useState(null);
   const [viewAssignment, setViewAssignment] = useState(null);
   const [menuAssignment, setMenuAssignment] = useState(null);
+  const [expandedCourseId, setExpandedCourseId] = useState(null);
+  const [assignmentDrafts, setAssignmentDrafts] = useState(
+    Array.from({ length: 5 }, () => ({
+      title: "",
+      description: "",
+      marks: "",
+      type: "Essay",
+      dueDate: "",
+    })),
+  );
 
   const [formData, setFormData] = useState({
     title: "",
@@ -234,7 +220,9 @@ const Assignments = () => {
     submissions: 0,
     totalStudents: 30,
     status: "Open",
-    type: "Quiz",
+    type: "Essay",
+    marks: 0,
+    courseId: "",
   });
 
   /* =========================
@@ -244,6 +232,8 @@ const Assignments = () => {
   useEffect(() => {
     const refresh = () => {
       setAssignments(readAssignments());
+      setAvailableCourses(loadCourses());
+      setCourseUsers(getStoredList(COURSE_USERS_KEY, []));
     };
 
     const handleStorage = (event) => {
@@ -254,10 +244,12 @@ const Assignments = () => {
 
     window.addEventListener("storage", handleStorage);
     window.addEventListener("assignmentsChanged", refresh);
+    window.addEventListener("edusphere-data-updated", refresh);
 
     return () => {
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("assignmentsChanged", refresh);
+      window.removeEventListener("edusphere-data-updated", refresh);
     };
   }, []);
 
@@ -272,7 +264,7 @@ const Assignments = () => {
   ).length;
 
   const pendingAssignments = assignments.filter(
-    (item) => item.status === "Review",
+    (item) => item.status === "Pending",
   ).length;
 
   const overdueAssignments = assignments.filter(
@@ -322,10 +314,7 @@ const Assignments = () => {
      FILTER OPTIONS
   ========================= */
 
-  const courses = useMemo(
-    () => [...new Set(assignments.map((item) => item.course).filter(Boolean))],
-    [assignments],
-  );
+  const courses = availableCourses;
 
   const types = useMemo(
     () => [...new Set(assignments.map((item) => item.type).filter(Boolean))],
@@ -376,16 +365,31 @@ const Assignments = () => {
     });
   }, [assignments, search, courseFilter, statusFilter, typeFilter, dateFilter]);
 
+  const groupedAssignments = useMemo(() => {
+    const groups = new Map();
+    filteredAssignments.forEach((item) => {
+      const key = String(item.courseId || item.course || "unknown");
+      if (!groups.has(key))
+        groups.set(key, {
+          key,
+          course: item.course || "Unassigned Course",
+          items: [],
+        });
+      groups.get(key).items.push(item);
+    });
+    return Array.from(groups.values());
+  }, [filteredAssignments]);
+
   /* =========================
      PAGINATION
   ========================= */
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredAssignments.length / itemsPerPage),
+    Math.ceil(groupedAssignments.length / itemsPerPage),
   );
 
-  const paginatedAssignments = filteredAssignments.slice(
+  const paginatedAssignments = groupedAssignments.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage,
   );
@@ -422,6 +426,15 @@ const Assignments = () => {
 
   const openAddModal = () => {
     setEditingAssignment(null);
+    setAssignmentDrafts(
+      Array.from({ length: 5 }, () => ({
+        title: "",
+        description: "",
+        marks: "",
+        type: "Essay",
+        dueDate: "",
+      })),
+    );
 
     setFormData({
       title: "",
@@ -431,7 +444,9 @@ const Assignments = () => {
       submissions: 0,
       totalStudents: 30,
       status: "Open",
-      type: "Quiz",
+      type: "Essay",
+      marks: 0,
+      courseId: "",
     });
 
     setShowModal(true);
@@ -448,7 +463,9 @@ const Assignments = () => {
       submissions: assignment.submissions || 0,
       totalStudents: assignment.totalStudents || 30,
       status: assignment.status || "Open",
-      type: assignment.type || "Quiz",
+      type: assignment.type === "Project" ? "Project" : "Essay",
+      marks: Number(assignment.marks) || 0,
+      courseId: assignment.courseId || "",
     });
 
     setMenuAssignment(null);
@@ -467,42 +484,104 @@ const Assignments = () => {
   const handleSaveAssignment = (event) => {
     event.preventDefault();
 
-    if (!formData.title.trim() || !formData.course.trim()) {
-      alert("Please enter the assignment title and course.");
+    const selectedCourse = availableCourses.find(
+      (course) => String(course.id) === String(formData.courseId),
+    );
+    if (!selectedCourse) {
+      alert("Please select a course.");
       return;
     }
 
-    if (!formData.dueDate) {
-      alert("Please select a due date.");
-      return;
-    }
-
-    const updatedAssignments = editingAssignment
-      ? assignments.map((item) =>
-          item.id === editingAssignment.id
-            ? {
-                ...item,
-                ...formData,
-                title: formData.title.trim(),
-                course: formData.course.trim(),
-                submissions: Number(formData.submissions),
-                totalStudents: Number(formData.totalStudents),
-                updatedAt: new Date().toISOString(),
-              }
-            : item,
+    let updatedAssignments;
+    if (!editingAssignment) {
+      const existingForCourse = assignments.filter(
+        (item) => String(item.courseId || "") === String(selectedCourse.id),
+      );
+      if (existingForCourse.length > 0) {
+        alert(
+          "This course already has assignments. Edit the existing five assignments instead of creating another set.",
+        );
+        return;
+      }
+      if (
+        assignmentDrafts.length !== 5 ||
+        assignmentDrafts.some(
+          (item) =>
+            !item.title.trim() ||
+            !item.description.trim() ||
+            !item.marks ||
+            Number(item.marks) <= 0 ||
+            !item.dueDate,
         )
-      : [
-          {
-            id: createId(),
-            ...formData,
-            title: formData.title.trim(),
-            course: formData.course.trim(),
-            submissions: Number(formData.submissions),
-            totalStudents: Number(formData.totalStudents),
-            createdAt: new Date().toISOString(),
-          },
-          ...assignments,
-        ];
+      ) {
+        alert(
+          "Enter a title, description, positive mark, and due date for all five assignments.",
+        );
+        return;
+      }
+      const marksTotal = assignmentDrafts.reduce(
+        (sum, item) => sum + Number(item.marks),
+        0,
+      );
+      if (Math.abs(marksTotal - 30) > 0.0001) {
+        alert(
+          `The five assignment marks must total exactly 30. Current total: ${marksTotal}.`,
+        );
+        return;
+      }
+      const createdAt = new Date().toISOString();
+      updatedAssignments = [
+        ...assignmentDrafts.map((item) => ({
+          id: createId(),
+          title: item.title.trim(),
+          description: item.description.trim(),
+          course: selectedCourse.title,
+          courseId: selectedCourse.id,
+          type: item.type,
+          marks: Number(item.marks),
+          dueDate: item.dueDate,
+          submissions: 0,
+          totalStudents: 0,
+          status: "Open",
+          createdAt,
+        })),
+        ...assignments,
+      ];
+    } else {
+      if (!formData.title.trim() || !formData.dueDate) {
+        alert("Please enter the assignment title and due date.");
+        return;
+      }
+      updatedAssignments = assignments.map((item) =>
+        item.id === editingAssignment.id
+          ? {
+              ...item,
+              ...formData,
+              title: formData.title.trim(),
+              course: selectedCourse.title,
+              courseId: selectedCourse.id,
+              marks: Number(formData.marks),
+              submissions: Number(formData.submissions),
+              totalStudents: Number(formData.totalStudents),
+              updatedAt: new Date().toISOString(),
+            }
+          : item,
+      );
+      const courseTotal = updatedAssignments
+        .filter((item) => String(item.courseId) === String(selectedCourse.id))
+        .reduce((sum, item) => sum + Number(item.marks || 0), 0);
+      if (
+        updatedAssignments.filter(
+          (item) => String(item.courseId) === String(selectedCourse.id),
+        ).length === 5 &&
+        Math.abs(courseTotal - 30) > 0.0001
+      ) {
+        alert(
+          "The total marks for this course's five assignments must remain exactly 30.",
+        );
+        return;
+      }
+    }
 
     setAssignments(updatedAssignments);
     saveAssignments(updatedAssignments);
@@ -550,11 +629,78 @@ const Assignments = () => {
       ? Math.round((submittedAssignments / totalAssignments) * 100)
       : 0;
 
-  const chartValues = [35, 55, 45, 75, 70, 95];
+  const chartValues = [0, 1, 2, 3, 4, 5].map((index) => {
+    const group = assignments.filter(
+      (item) =>
+        new Date(item.createdAt || item.dueDate || 0).getMonth() === index,
+    );
+    return group.length
+      ? group.reduce(
+          (sum, item) =>
+            sum +
+            (Array.isArray(item.completedStudentIds)
+              ? item.completedStudentIds.length
+              : 0),
+          0,
+        )
+      : 0;
+  });
 
   /* =========================
      RENDER
   ========================= */
+
+  const courseAssignmentSet = assignments.filter(
+    (item) => String(item.courseId || "") === String(selectedCourseId),
+  );
+  const approvedCourseStudents = courseUsers.filter(
+    (user) =>
+      String(user.courseId || "") === String(selectedCourseId) &&
+      (user.status === "Active" || user.status === "Approved"),
+  );
+  const activeStudent = approvedCourseStudents.find(
+    (user) => String(user.id) === String(selectedStudentId),
+  );
+  const studentCompletedIds = new Set(
+    activeStudent?.completedAssignmentIds || [],
+  );
+  const studentAssignmentMarks = courseAssignmentSet
+    .filter((item) => studentCompletedIds.has(item.id))
+    .reduce((sum, item) => sum + Number(item.marks || 0), 0);
+  const markAssignmentCompleted = (assignment) => {
+    if (!activeStudent) return;
+    if (studentCompletedIds.has(assignment.id)) return;
+    const updated = assignments.map((item) =>
+      item.id === assignment.id
+        ? {
+            ...item,
+            completedStudentIds: [
+              ...new Set([
+                ...(item.completedStudentIds || []),
+                activeStudent.id,
+              ]),
+            ],
+          }
+        : item,
+    );
+    const usersUpdated = courseUsers.map((user) =>
+      String(user.id) === String(activeStudent.id)
+        ? {
+            ...user,
+            completedAssignmentIds: [
+              ...new Set([
+                ...(user.completedAssignmentIds || []),
+                assignment.id,
+              ]),
+            ],
+          }
+        : user,
+    );
+    setAssignments(updated);
+    saveAssignments(updated);
+    setCourseUsers(usersUpdated);
+    localStorage.setItem(COURSE_USERS_KEY, JSON.stringify(usersUpdated));
+  };
 
   return (
     <AdminLayout>
@@ -639,6 +785,325 @@ const Assignments = () => {
           })}
         </div>
 
+        {/* STUDENT ASSIGNMENT RESULTS */}
+        <section className="mb-5 overflow-hidden rounded-2xl border border-[#e3edf4] bg-white p-4 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-[#263F52]">
+                Student Assignment Results
+              </h2>
+              <p className="mt-1 text-xs text-[#7893a6]">
+                Add approved students and record their assignment completion and
+                grades.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStudentGradeDraft({
+                  courseId: "",
+                  studentId: "",
+                  completedCount: "0",
+                  marksEarned: "0",
+                  finalGrade: "0",
+                });
+                setShowStudentModal(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#5f839b] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#2d526f]"
+            >
+              <FaPlus /> Add Student
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left">
+              <thead>
+                <tr className="bg-[#edf4f8] text-xs font-bold text-[#263F52]">
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3">Course</th>
+                  <th className="px-4 py-3">Completed Assignments</th>
+                  <th className="px-4 py-3">Marks Earned</th>
+                  <th className="px-4 py-3">Final Grade / 30</th>
+                </tr>
+              </thead>
+              <tbody>
+                {studentGrades.map((record) => (
+                  <tr
+                    key={record.id}
+                    className="border-b border-[#edf2f6] text-xs"
+                  >
+                    <td className="px-4 py-3 font-semibold text-[#263F52]">
+                      {record.studentName}
+                    </td>
+                    <td className="px-4 py-3 text-[#5f839b]">
+                      {record.courseName}
+                    </td>
+                    <td className="px-4 py-3 text-[#5f839b]">
+                      {record.completedCount} / 5
+                    </td>
+                    <td className="px-4 py-3 text-[#5f839b]">
+                      {record.marksEarned}
+                    </td>
+                    <td className="px-4 py-3 font-bold text-[#263F52]">
+                      {record.finalGrade} / 30
+                    </td>
+                  </tr>
+                ))}
+                {studentGrades.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan="5"
+                      className="px-4 py-8 text-center text-sm text-[#7893a6]"
+                    >
+                      No student results added yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* ADD STUDENT RESULT MODAL */}
+        {showStudentModal && (
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-[#263F52]/50 p-4 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget)
+                setShowStudentModal(false);
+            }}
+          >
+            <div className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+              <div className="flex items-center justify-between rounded-t-2xl bg-[#2d526f] px-5 py-4 text-white">
+                <div>
+                  <h2 className="font-bold">Add Student Assignment Result</h2>
+                  <p className="mt-1 text-xs text-white/75">
+                    Select a student enrolled in the chosen course.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowStudentModal(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/15"
+                >
+                  <FaTimes />
+                </button>
+              </div>
+              <form
+                className="space-y-4 p-5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const course = availableCourses.find(
+                    (item) =>
+                      String(item.id) === String(studentGradeDraft.courseId),
+                  );
+                  const student = courseUsers.find(
+                    (item) =>
+                      String(item.id) === String(studentGradeDraft.studentId) &&
+                      String(item.courseId) ===
+                        String(studentGradeDraft.courseId) &&
+                      (item.status === "Active" || item.status === "Approved"),
+                  );
+                  if (!course || !student) {
+                    alert("Select a valid approved student and course.");
+                    return;
+                  }
+                  const completed = Number(studentGradeDraft.completedCount),
+                    marks = Number(studentGradeDraft.marksEarned),
+                    grade = Number(studentGradeDraft.finalGrade);
+                  if (
+                    !Number.isInteger(completed) ||
+                    completed < 0 ||
+                    completed > 5 ||
+                    !Number.isFinite(marks) ||
+                    marks < 0 ||
+                    marks > 30 ||
+                    !Number.isFinite(grade) ||
+                    grade < 0 ||
+                    grade > 30
+                  ) {
+                    alert(
+                      "Enter valid values. Completed assignments: 0–5; marks and final grade: 0–30.",
+                    );
+                    return;
+                  }
+                  const duplicate = studentGrades.some(
+                    (item) =>
+                      String(item.studentId) === String(student.id) &&
+                      String(item.courseId) === String(course.id),
+                  );
+                  if (duplicate) {
+                    alert(
+                      "A result for this student and course already exists.",
+                    );
+                    return;
+                  }
+                  const next = [
+                    ...studentGrades,
+                    {
+                      id: createId(),
+                      studentId: student.id,
+                      studentName:
+                        student.name ||
+                        student.fullName ||
+                        student.email ||
+                        "Unnamed student",
+                      courseId: course.id,
+                      courseName: course.title,
+                      completedCount: completed,
+                      marksEarned: marks,
+                      finalGrade: grade,
+                      createdAt: new Date().toISOString(),
+                    },
+                  ];
+                  setStudentGrades(next);
+                  localStorage.setItem(
+                    STUDENT_GRADES_KEY,
+                    JSON.stringify(next),
+                  );
+                  setShowStudentModal(false);
+                }}
+              >
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                    Course *
+                  </label>
+                  <select
+                    required
+                    value={studentGradeDraft.courseId}
+                    onChange={(e) =>
+                      setStudentGradeDraft((old) => ({
+                        ...old,
+                        courseId: e.target.value,
+                        studentId: "",
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm"
+                  >
+                    <option value="">Select course</option>
+                    {availableCourses.map((course) => (
+                      <option key={course.id} value={course.id}>
+                        {course.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                    Student *
+                  </label>
+                  <select
+                    required
+                    disabled={!studentGradeDraft.courseId}
+                    value={studentGradeDraft.studentId}
+                    onChange={(e) =>
+                      setStudentGradeDraft((old) => ({
+                        ...old,
+                        studentId: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm"
+                  >
+                    <option value="">Select student</option>
+                    {courseUsers
+                      .filter(
+                        (user) =>
+                          String(user.courseId) ===
+                            String(studentGradeDraft.courseId) &&
+                          (user.status === "Active" ||
+                            user.status === "Approved"),
+                      )
+                      .map((student) => (
+                        <option key={student.id} value={student.id}>
+                          {student.name ||
+                            student.fullName ||
+                            student.email ||
+                            student.id}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                      Completed / 5
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="1"
+                      required
+                      value={studentGradeDraft.completedCount}
+                      onChange={(e) =>
+                        setStudentGradeDraft((old) => ({
+                          ...old,
+                          completedCount: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                      Marks Earned
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="30"
+                      step="0.5"
+                      required
+                      value={studentGradeDraft.marksEarned}
+                      onChange={(e) =>
+                        setStudentGradeDraft((old) => ({
+                          ...old,
+                          marksEarned: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                      Final Grade / 30
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="30"
+                      step="0.5"
+                      required
+                      value={studentGradeDraft.finalGrade}
+                      onChange={(e) =>
+                        setStudentGradeDraft((old) => ({
+                          ...old,
+                          finalGrade: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3 border-t border-[#edf2f6] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowStudentModal(false)}
+                    className="rounded-xl border border-[#dce7ef] px-5 py-2.5 text-sm font-semibold text-[#5f839b]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#2d526f] px-5 py-2.5 text-sm font-bold text-white"
+                  >
+                    Save Student
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
         {/* SEARCH AND FILTERS */}
 
         <section className="mb-5 rounded-2xl border border-[#e3edf4] bg-white p-4 shadow-sm">
@@ -662,7 +1127,9 @@ const Assignments = () => {
             >
               <option>All Courses</option>
               {courses.map((course) => (
-                <option key={course}>{course}</option>
+                <option key={course.id} value={course.title}>
+                  {course.title}
+                </option>
               ))}
             </select>
 
@@ -672,11 +1139,9 @@ const Assignments = () => {
               className="h-11 rounded-xl border border-[#dce7ef] bg-white px-3 text-sm text-[#263F52] outline-none"
             >
               <option>All Statuses</option>
-              <option>Open</option>
-              <option>Review</option>
-              <option>Submitted</option>
-              <option>Closed</option>
+              <option>Pending</option>
               <option>Overdue</option>
+              <option>Submitted</option>
             </select>
 
             <select
@@ -684,10 +1149,9 @@ const Assignments = () => {
               onChange={(event) => setTypeFilter(event.target.value)}
               className="h-11 rounded-xl border border-[#dce7ef] bg-white px-3 text-sm text-[#263F52] outline-none"
             >
-              <option>All Types</option>
-              {types.map((type) => (
-                <option key={type}>{type}</option>
-              ))}
+              <option value="All Types">All Types</option>
+              <option value="Essay">Essay</option>
+              <option value="Project">Project</option>
             </select>
 
             <select
@@ -729,16 +1193,15 @@ const Assignments = () => {
 
             <button
               type="button"
-              onClick={() => {
-                setSearch("");
-                setCourseFilter("All Courses");
-                setStatusFilter("All Statuses");
-                setTypeFilter("All Types");
-                setDateFilter("All Dates");
-              }}
+              onClick={() =>
+                setExpandedCourseId((current) =>
+                  current === "all" ? null : "all",
+                )
+              }
               className="inline-flex items-center gap-2 text-xs font-semibold text-[#5f839b] hover:text-[#2d526f]"
             >
-              View All <FaArrowRight />
+              {expandedCourseId === "all" ? "View Less" : "View All"}{" "}
+              <FaArrowRight />
             </button>
           </div>
 
@@ -746,11 +1209,11 @@ const Assignments = () => {
             <table className="w-full min-w-[850px] text-left">
               <thead>
                 <tr className="bg-[#edf4f8] text-xs font-bold text-[#263F52]">
-                  <th className="rounded-l-lg px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Course</th>
-                  <th className="px-4 py-3">Due Date</th>
-                  <th className="px-4 py-3">Submissions</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="rounded-l-lg px-4 py-3">Course</th>
+                  <th className="px-4 py-3">Assignment Overview</th>
+                  <th className="px-4 py-3">Assignments</th>
+                  <th className="px-4 py-3">Submission Status</th>
+                  <th className="px-4 py-3">Total Marks</th>
                   <th className="rounded-r-lg px-4 py-3 text-center">
                     Actions
                   </th>
@@ -758,120 +1221,135 @@ const Assignments = () => {
               </thead>
 
               <tbody>
-                {paginatedAssignments.map((assignment) => {
-                  const Icon = getCourseIcon(assignment.course);
-
+                {(expandedCourseId === "all"
+                  ? groupedAssignments
+                  : paginatedAssignments
+                ).map((group) => {
+                  const totalMarks = group.items.reduce(
+                    (sum, item) => sum + Number(item.marks || 0),
+                    0,
+                  );
+                  const submitted = group.items.filter(
+                    (item) => item.status === "Submitted",
+                  ).length;
+                  const overdue = group.items.filter(
+                    (item) => item.status === "Overdue",
+                  ).length;
+                  const expanded =
+                    expandedCourseId === "all" ||
+                    expandedCourseId === group.key;
                   return (
-                    <tr
-                      key={assignment.id}
-                      className="border-b border-[#edf2f6] text-xs transition hover:bg-[#f7fafc]"
-                    >
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${getCourseColor(assignment.course)}`}
-                          >
-                            <Icon />
-                          </span>
-
-                          <span className="font-semibold text-[#263F52]">
-                            {assignment.title}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3 text-[#5f839b]">
-                        {assignment.course}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-3 text-[#5f839b]">
-                        {formatDate(assignment.dueDate)}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-[#263F52]">
-                        {assignment.submissions} / {assignment.totalStudents}
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${getStatusStyle(assignment.status)}`}
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                          {assignment.status}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-center gap-2">
+                    <React.Fragment key={group.key}>
+                      <tr className="border-b border-[#edf2f6] text-xs hover:bg-[#f7fafc]">
+                        <td className="px-4 py-3 font-semibold text-[#263F52]">
+                          {group.course}
+                        </td>
+                        <td className="px-4 py-3 text-[#5f839b]">
+                          {group.items
+                            .slice(0, 2)
+                            .map((item) => item.title)
+                            .join(", ")}
+                          {group.items.length > 2 ? "…" : ""}
+                        </td>
+                        <td className="px-4 py-3">
+                          {group.items.length} assignments
+                        </td>
+                        <td className="px-4 py-3">
+                          {submitted} submitted / {overdue} overdue
+                        </td>
+                        <td className="px-4 py-3 font-semibold">
+                          {totalMarks} / 30 marks
+                        </td>
+                        <td className="px-4 py-3 text-center">
                           <button
                             type="button"
-                            onClick={() => handleViewAssignment(assignment)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f0f6fa] text-[#5f839b] hover:bg-[#e2eef6]"
-                            title="View"
-                          >
-                            <FaEye />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(assignment)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f0f6fa] text-[#5f839b] hover:bg-[#e2eef6]"
-                            title="Edit"
-                          >
-                            <FaEdit />
-                          </button>
-
-                          <div className="relative">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setMenuAssignment(
-                                  menuAssignment === assignment.id
+                            onClick={() =>
+                              setExpandedCourseId((current) =>
+                                current === "all"
+                                  ? null
+                                  : current === group.key
                                     ? null
-                                    : assignment.id,
-                                )
-                              }
-                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5f839b] hover:bg-[#edf4f8]"
-                              title="More actions"
-                            >
-                              <FaEllipsisV />
-                            </button>
-
-                            {menuAssignment === assignment.id && (
-                              <div className="absolute right-0 top-9 z-30 w-36 overflow-hidden rounded-xl border border-[#e3edf4] bg-white py-1 shadow-xl">
+                                    : group.key,
+                              )
+                            }
+                            className="inline-flex h-8 items-center gap-2 rounded-lg bg-[#f0f6fa] px-3 text-[#5f839b] hover:bg-[#e2eef6]"
+                            title="Show all assignments"
+                          >
+                            <FaEye /> {expanded ? "View Less" : "View All"}
+                          </button>
+                        </td>
+                      </tr>
+                      {(expanded ? group.items : group.items.slice(0, 1)).map(
+                        (assignment) => (
+                          <tr
+                            key={assignment.id}
+                            className="border-b border-[#edf2f6] bg-[#f8fbfd] text-xs"
+                          >
+                            <td className="py-3 pl-8 pr-3 font-semibold text-[#263F52]">
+                              {assignment.title}
+                              <p className="mt-1 font-normal text-[#7893a6]">
+                                {assignment.description}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">{assignment.type}</td>
+                            <td className="px-4 py-3">
+                              {formatDate(assignment.dueDate)}
+                            </td>
+                            <td className="px-4 py-3">
+                              {assignment.marks} marks
+                            </td>
+                            <td className="px-4 py-3">
+                              <select
+                                value={assignment.status || "Pending"}
+                                onChange={(e) => {
+                                  const updated = assignments.map((item) =>
+                                    item.id === assignment.id
+                                      ? { ...item, status: e.target.value }
+                                      : item,
+                                  );
+                                  setAssignments(updated);
+                                  saveAssignments(updated);
+                                }}
+                                className="rounded-lg border border-[#dce7ef] bg-white px-2 py-1.5"
+                              >
+                                <option>Pending</option>
+                                <option>Submitted</option>
+                                <option>Overdue</option>
+                              </select>
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <div className="flex justify-center gap-2">
                                 <button
                                   type="button"
                                   onClick={() =>
                                     handleViewAssignment(assignment)
                                   }
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[#2d526f] hover:bg-[#f0f6fa]"
+                                  className="rounded-lg p-2 text-[#5f839b] hover:bg-white"
                                 >
-                                  <FaEye /> View
+                                  <FaEye />
                                 </button>
-
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(assignment)}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[#2d526f] hover:bg-[#f0f6fa]"
+                                  className="rounded-lg p-2 text-[#5f839b] hover:bg-white"
                                 >
-                                  <FaEdit /> Edit
+                                  <FaEdit />
                                 </button>
-
                                 <button
                                   type="button"
                                   onClick={() =>
                                     handleDeleteAssignment(assignment)
                                   }
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-rose-900 hover:bg-rose-50"
+                                  className="rounded-lg p-2 text-rose-500 hover:bg-white"
                                 >
-                                  <FaTrash /> Delete
+                                  <FaTrash />
                                 </button>
                               </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
+                            </td>
+                          </tr>
+                        ),
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </tbody>
@@ -882,7 +1360,7 @@ const Assignments = () => {
                 <FaClipboardCheck className="mx-auto mb-3 text-4xl text-[#c4d8e7]" />
                 <p className="font-bold text-[#263F52]">No assignments found</p>
                 <p className="mt-1 text-xs text-[#7893a6]">
-                  Try changing your search or filters.
+                  Create assignments for a course or change your filters.
                 </p>
               </div>
             )}
@@ -893,12 +1371,11 @@ const Assignments = () => {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#7893a6]">
               Showing{" "}
-              {filteredAssignments.length === 0
+              {groupedAssignments.length === 0
                 ? 0
                 : (currentPage - 1) * itemsPerPage + 1}
-              –
-              {Math.min(currentPage * itemsPerPage, filteredAssignments.length)}{" "}
-              of {filteredAssignments.length} assignments
+              –{Math.min(currentPage * itemsPerPage, groupedAssignments.length)}{" "}
+              of {groupedAssignments.length} courses
             </p>
 
             <div className="flex items-center gap-2">
@@ -1020,27 +1497,9 @@ const Assignments = () => {
                   className="flex h-36 w-36 items-center justify-center rounded-full"
                   style={{
                     background: `conic-gradient(
-        #5f839b 0% ${
-          totalAssignments > 0
-            ? (submittedAssignments / totalAssignments) * 100
-            : 0
-        }%,
-        #c4d8e7 ${
-          totalAssignments > 0
-            ? (submittedAssignments / totalAssignments) * 100
-            : 0
-        }% ${
-          totalAssignments > 0
-            ? ((submittedAssignments + pendingAssignments) / totalAssignments) *
-              100
-            : 0
-        }%,
-        #A68868 ${
-          totalAssignments > 0
-            ? ((submittedAssignments + pendingAssignments) / totalAssignments) *
-              100
-            : 0
-        }% 100%
+        #5f839b 0% ${totalAssignments > 0 ? (submittedAssignments / totalAssignments) * 100 : 0}%,
+        #A68868 ${totalAssignments > 0 ? (submittedAssignments / totalAssignments) * 100 : 0}% ${totalAssignments > 0 ? ((submittedAssignments + overdueAssignments) / totalAssignments) * 100 : 0}%,
+        #c4d8e7 ${totalAssignments > 0 ? ((submittedAssignments + overdueAssignments) / totalAssignments) * 100 : 0}% 100%
       )`,
                   }}
                 >
@@ -1057,7 +1516,7 @@ const Assignments = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 text-xs text-[#5f839b]">
-                    <span className="h-3 w-3 rounded-full bg-[#c4d8e7]" />
+                    <span className="h-3 w-3 rounded-full bg-[#5f839b]" />
                     Submitted
                   </span>
                   <strong className="text-sm text-[#263F52]">
@@ -1067,8 +1526,8 @@ const Assignments = () => {
 
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 text-xs text-[#5f839b]">
-                    <span className="h-3 w-3 rounded-full bg-[#5f839b]" />
-                    Pending Review
+                    <span className="h-3 w-3 rounded-full bg-[#c4d8e7]" />
+                    Pending
                   </span>
                   <strong className="text-sm text-[#263F52]">
                     {pendingAssignments}
@@ -1143,79 +1602,226 @@ const Assignments = () => {
               <form onSubmit={handleSaveAssignment} className="space-y-4 p-5">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
-                    Assignment Title *
-                  </label>
-                  <input
-                    name="title"
-                    value={formData.title}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="Enter assignment title"
-                    className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm outline-none focus:border-[#5f839b]"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
                     Course *
                   </label>
-                  <input
-                    name="course"
-                    value={formData.course}
-                    onChange={handleInputChange}
+                  <select
+                    name="courseId"
+                    value={formData.courseId}
+                    onChange={(event) => {
+                      const selected = availableCourses.find(
+                        (course) => String(course.id) === event.target.value,
+                      );
+                      setFormData((previous) => ({
+                        ...previous,
+                        courseId: event.target.value,
+                        course: selected?.title || "",
+                      }));
+                    }}
                     required
-                    placeholder="Example: Mathematics"
                     className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm outline-none focus:border-[#5f839b]"
-                  />
+                  >
+                    <option value="">Select a course</option>
+                    {availableCourses.map((course) => (
+                      <option key={course.id} value={course.id}>
+                        {course.title}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
-                    Description
-                  </label>
-                  <textarea
-                    name="description"
-                    value={formData.description}
-                    onChange={handleInputChange}
-                    rows={2}
-                    placeholder="Assignment description..."
-                    className="w-full resize-none rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
-                      Due Date *
-                    </label>
-                    <input
-                      type="date"
-                      name="dueDate"
-                      value={formData.dueDate}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
-                    />
+                {!editingAssignment ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-[#263F52]">
+                          Assignments for this course
+                        </p>
+                        <p className="text-xs text-[#7893a6]">
+                          Exactly 5 assignments · total marks must equal 30
+                        </p>
+                      </div>
+                      <span className="rounded-lg bg-[#edf4f8] px-3 py-2 text-sm font-bold text-[#263F52]">
+                        5 Assignments
+                      </span>
+                    </div>
+                    {assignmentDrafts.map((draft, index) => (
+                      <div
+                        key={index}
+                        className="space-y-2 rounded-xl border border-[#dce7ef] p-3"
+                      >
+                        <p className="text-sm font-bold text-[#263F52]">
+                          Assignment {index + 1}
+                        </p>
+                        <input
+                          value={draft.title}
+                          onChange={(e) =>
+                            setAssignmentDrafts((items) =>
+                              items.map((item, i) =>
+                                i === index
+                                  ? { ...item, title: e.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder="Assignment title"
+                          required
+                          className="w-full rounded-xl border border-[#dce7ef] px-3 py-2.5 text-sm"
+                        />
+                        <textarea
+                          value={draft.description}
+                          onChange={(e) =>
+                            setAssignmentDrafts((items) =>
+                              items.map((item, i) =>
+                                i === index
+                                  ? { ...item, description: e.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder="Description"
+                          rows={2}
+                          required
+                          className="w-full rounded-xl border border-[#dce7ef] px-3 py-2.5 text-sm"
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <input
+                            type="number"
+                            min="0.5"
+                            step="0.5"
+                            value={draft.marks}
+                            onChange={(e) =>
+                              setAssignmentDrafts((items) =>
+                                items.map((item, i) =>
+                                  i === index
+                                    ? { ...item, marks: e.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            placeholder="Marks"
+                            required
+                            className="min-w-0 rounded-xl border border-[#dce7ef] px-2 py-2 text-sm"
+                          />
+                          <select
+                            value={draft.type}
+                            onChange={(e) =>
+                              setAssignmentDrafts((items) =>
+                                items.map((item, i) =>
+                                  i === index
+                                    ? { ...item, type: e.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="min-w-0 rounded-xl border border-[#dce7ef] px-2 py-2 text-sm"
+                          >
+                            <option>Essay</option>
+                            <option>Project</option>
+                          </select>
+                          <input
+                            type="date"
+                            value={draft.dueDate}
+                            onChange={(e) =>
+                              setAssignmentDrafts((items) =>
+                                items.map((item, i) =>
+                                  i === index
+                                    ? { ...item, dueDate: e.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            required
+                            className="min-w-0 rounded-xl border border-[#dce7ef] px-2 py-2 text-sm"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    <p className="text-sm font-semibold text-[#263F52]">
+                      Total marks:{" "}
+                      {assignmentDrafts.reduce(
+                        (sum, item) => sum + (Number(item.marks) || 0),
+                        0,
+                      )}{" "}
+                      / 30
+                    </p>
                   </div>
+                ) : (
+                  <>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                        Assignment Title *
+                      </label>
+                      <input
+                        name="title"
+                        value={formData.title}
+                        onChange={handleInputChange}
+                        required
+                        placeholder="Enter assignment title"
+                        className="w-full rounded-xl border border-[#dce7ef] px-4 py-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                        Description
+                      </label>
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleInputChange}
+                        rows={2}
+                        placeholder="Assignment description..."
+                        className="w-full resize-none rounded-xl border border-[#dce7ef] px-3 py-3 text-sm"
+                      />
+                    </div>
+                  </>
+                )}
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
-                      Assignment Type
-                    </label>
-                    <select
-                      name="type"
-                      value={formData.type}
-                      onChange={handleInputChange}
-                      className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
-                    >
-                      <option>Quiz</option>
-                      <option>Project</option>
-                      <option>Report</option>
-                      <option>Essay</option>
-                      <option>Exam</option>
-                    </select>
+                {editingAssignment && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                        Due Date *
+                      </label>
+                      <input
+                        type="date"
+                        name="dueDate"
+                        value={formData.dueDate}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                        Assignment Type
+                      </label>
+                      <select
+                        name="type"
+                        value={formData.type}
+                        onChange={handleInputChange}
+                        className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm outline-none focus:border-[#5f839b]"
+                      >
+                        <option>Essay</option>
+                        <option>Project</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#263F52]">
+                        Assignment Marks (part of 30)
+                      </label>
+                      <input
+                        type="number"
+                        name="marks"
+                        min="0"
+                        step="0.5"
+                        value={formData.marks}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full rounded-xl border border-[#dce7ef] px-3 py-3 text-sm"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
