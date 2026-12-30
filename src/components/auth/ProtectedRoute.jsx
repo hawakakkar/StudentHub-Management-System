@@ -1,3 +1,4 @@
+
 import { Navigate } from "react-router-dom";
 import { getSession } from "../../utils/auth";
 
@@ -10,7 +11,7 @@ export default function ProtectedRoute({ children, allowedRole }) {
 
   if (session.role !== allowedRole) {
     if (session.role === "admin") {
-      return <Navigate to="/pages/admin-dashboard" replace />;
+      return <Navigate to="/pages/admin/dashboard" replace />;
     }
 
     if (session.role === "student") {
