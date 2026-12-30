@@ -42,6 +42,8 @@ import TransactionsPayments from "./pages/admin/TransactionsPayments";
 import FeesInvoices from "./pages/admin/FeesInvoices";
 import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
 import CommentQA from "./pages/admin/CommentQA";
+import BlacklistSecurity from "./pages/admin/BlacklistSecurity";
+import ApiConnectedServices from "./pages/admin/ApiConnectedServices";
 import GeneralSettings from "./pages/admin/GeneralSettings";
 import NotificationTemplates from "./pages/admin/NotificationTemplates";
 
@@ -205,6 +207,14 @@ function App() {
       />
 
       <Route path="/pages/admin/comment-qa" element={<CommentQA />} />
+      <Route
+        path="/pages/admin/integrations"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ApiConnectedServices />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Bahara Pages */}
       <Route
@@ -249,6 +259,14 @@ function App() {
         element={
           <ProtectedRoute allowedRole="student">
             <Grades />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/blacklist-security"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <BlacklistSecurity />
           </ProtectedRoute>
         }
       />
