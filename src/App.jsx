@@ -36,13 +36,19 @@ import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
 import CommentQA from "./pages/admin/CommentQA";
 import SupportTickets from "./pages/admin/SupportTickets";
 import Announcements from "./pages/admin/AnnouncementsMessages";
+import MenusPages from "./pages/admin/MenusPages";
+import SlidersAdvertising from "./pages/admin/SlidersAdvertising";
 import BankPortal from "./pages/admin/BankPortal";
+import BlacklistSecurity from "./pages/admin/BlacklistSecurity";
 import AICommandCenter from "./pages/admin/AiCommandCenter";
 import StudentPerformanceInsights from "./pages/admin/StudentPerformanceInsights";
 import AtRiskStudentDetection from "./pages/admin/AtRiskStudentDetection";
 import AiCourseAssistant from "./pages/admin/AiCourseAssistant";
 import ExamQuestionsGenerator from "./pages/admin/ExamQuestionsGenerator";
 import AIReportsRecommendations from "./pages/admin/AIReportsRecommendations";
+import ApiConnectedServices from "./pages/admin/ApiConnectedServices";
+import GeneralSettings from "./pages/admin/GeneralSettings";
+import NotificationTemplates from "./pages/admin/NotificationTemplates";
 import "./App.css";
 
 function App() {
@@ -164,7 +170,31 @@ function App() {
       <Route path="/pages/admin/comment-qa" element={<CommentQA />} />
       <Route path="/pages/admin/support-tickets" element={<SupportTickets />} />
       <Route path="/pages/admin/announcements" element={<Announcements />} />
+      <Route
+        path="/pages/admin/website-pages"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <MenusPages />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/sliders-advertising"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <SlidersAdvertising />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/pages/admin/bank-portal" element={<BankPortal />} />
+      <Route
+        path="/pages/admin/blacklist-security"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <BlacklistSecurity />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/pages/admin/ai-command-center"
         element={<AICommandCenter />}
@@ -189,6 +219,41 @@ function App() {
       <Route
         path="/pages/admin/ai-reports-recommendations"
         element={<AIReportsRecommendations />}
+      />
+      <Route
+        path="/pages/admin/integrations"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ApiConnectedServices />
+          </ProtectedRoute>
+        }
+      />
+      {/* Bahara Pages */}
+      <Route
+        path="/pages/admin/classes-subjects"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ClassesSubjects />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/pages/admin/general-settings"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <GeneralSettings />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/pages/admin/notification-settings"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <NotificationTemplates />
+          </ProtectedRoute>
+        }
       />
 
       {/* Student Pages */}
