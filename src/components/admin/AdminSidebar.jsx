@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -41,6 +41,7 @@ import {
   ChevronRight,
   ChevronLeft,
   ChevronDown,
+  Home,
 } from "lucide-react";
 
 const logo = "/logo-images/logo1.png";
@@ -76,11 +77,7 @@ const menuItems = [
         path: "/pages/admin/academic-years",
         icon: CalendarDays,
       },
-      {
-        name: "Departments & Programs",
-        path: "/pages/admin/departments-programs",
-        icon: Building2,
-      },
+
       {
         name: "Classes & Subjects",
         path: "/pages/admin/classes-subjects",
@@ -309,12 +306,12 @@ const menuItems = [
       },
       {
         name: "Student Performance Insights",
-        path: "/pages/admin/ai-student-insights",
+        path: "/pages/admin/student-performance-insights",
         icon: ChartNoAxesCombined,
       },
       {
         name: "At-Risk Student Detection",
-        path: "/pages/admin/at-risk-students",
+        path: "/pages/admin/at-risk-student-detection",
         icon: Users,
       },
       {
@@ -323,13 +320,13 @@ const menuItems = [
         icon: Lightbulb,
       },
       {
-        name: "Exam Question Generator",
-        path: "/pages/admin/ai-exam-generator",
+        name: "Exam Questions Generator",
+        path: "/pages/admin/exam-questions-generator",
         icon: FileQuestion,
       },
       {
         name: "AI Reports & Recommendations",
-        path: "/pages/admin/ai-reports",
+        path: "/pages/admin/ai-reports-recommendations",
         icon: FileText,
       },
     ],
@@ -366,43 +363,61 @@ const AdminSidebar = ({
   adminImage,
 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const currentParent = menuItems.find((item) =>
-    item.children?.some((child) => location.pathname === child.path)
-  );
+  const [activeMenu, setActiveMenu] = useState(() => {
+    return (
+      menuItems.find((item) =>
+        item.children?.some((child) => child.path === window.location.pathname),
+      )?.name || ""
+    );
+  });
 
-  const [activeMenu, setActiveMenu] = useState(
-    currentParent?.name || "Dashboard"
-  );
-
-  const [openMenus, setOpenMenus] = useState({
-    [currentParent?.name || "Dashboard"]: true,
+  const [openMenus, setOpenMenus] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("adminSidebarOpenMenus")) || {};
+    } catch {
+      return {};
+    }
   });
 
   useEffect(() => {
-    const matched = menuItems.find((item) =>
-      item.children?.some((child) => location.pathname === child.path)
+    localStorage.setItem("adminSidebarOpenMenus", JSON.stringify(openMenus));
+  }, [openMenus]);
+
+  useEffect(() => {
+    const currentMenu = menuItems.find((item) =>
+      item.children?.some((child) => child.path === location.pathname),
     );
-    if (matched) {
-      setActiveMenu(matched.name);
-      setOpenMenus((prev) => ({ ...prev, [matched.name]: true }));
-    }
+
+    setActiveMenu(currentMenu?.name || "");
   }, [location.pathname]);
 
-
   const toggleMenu = (menuName) => {
-    setActiveMenu(menuName);
-
     if (!isOpen) {
       setIsOpen(true);
-      setOpenMenus((previous) => ({ ...previous, [menuName]: true }));
+      setActiveMenu(menuName);
+      setOpenMenus({ [menuName]: true });
       return;
     }
 
     setOpenMenus((previous) => ({
-      ...previous,
       [menuName]: !previous[menuName],
     }));
+
+    setActiveMenu((previous) => (previous === menuName ? "" : menuName));
+  };
+
+  const handleLogout = () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+
+    localStorage.removeItem("smartEducationSession");
+    localStorage.setItem("isLoggedIn", "false");
+    window.dispatchEvent(new Event("authChange"));
+    navigate("/pages/login");
   };
 
   const isMenuActive = (item) =>
@@ -410,7 +425,8 @@ const AdminSidebar = ({
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-50 flex h-screen flex-col overflow-visible border-r border-[#C5D3DC] bg-[#c4d8e7] text-[#2d526f] shadow-[4px_0_20px_rgba(55,79,96,0.10)] transition-all duration-300 ${
+      id="admin-sidebar"
+      className={`fixed left-0 top-0 z-50 flex h-screen flex-col overflow-visible border-r border-[#C5D3DC] bg-[#c4d8e7] text-[#263F52] shadow-[4px_0_20px_rgba(55,79,96,0.10)] transition-all duration-300 ${
         isOpen
           ? "w-[245px] rounded-r-[40px] px-[8px]"
           : "w-[76px] rounded-r-[40px] px-[8px]"
@@ -462,8 +478,8 @@ const AdminSidebar = ({
                   isOpen ? "gap-3 px-3" : "w-[48px] justify-center"
                 } ${
                   activeMenu === item.name
-                    ? "bg-[#5f839b] text-[white] shadow-sm"
-                    : "text-[#2d526f] hover:bg-[#A9C2D2] hover:text-[#263F52]"
+                    ? "bg-[#5f839b] text-white shadow-sm dark:bg-[#c4d8e7] dark:text-[#263f52]"
+                    : "text-[#263F52] hover:bg-[#A9C2D2] hover:text-[#263F52] dark:hover:bg-[#c4d8e7] dark:hover:text-[#263f52]"
                 }`}
               >
                 <Icon size={20} strokeWidth={2.2} className="shrink-0" />
@@ -497,7 +513,7 @@ const AdminSidebar = ({
                           `flex min-h-[35px] items-center gap-[9px] rounded-[8px] px-[9px] py-[6px] transition-all duration-200 ${
                             isActive
                               ? "bg-white text-[#315F7C] shadow-sm font-bold"
-                              : "text-[#405B70] hover:bg-white/55"
+                              : "text-[#263F52] hover:bg-white/55"
                           }`
                         }
                       >
@@ -553,7 +569,7 @@ const AdminSidebar = ({
                 {adminName}
               </p>
 
-              <p className="mt-[2px] text-[10px] font-medium text-[#587184]">
+              <p className="mt-[2px] text-[10px] font-medium text-[#263F52]">
                 {adminRole}
               </p>
             </div>
@@ -562,7 +578,7 @@ const AdminSidebar = ({
           {/* Logout Button */}
           <button
             type="button"
-            onClick={() => onLogout?.()}
+            onClick={handleLogout}
             title="Logout"
             aria-label="Logout"
             className={`flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] text-[#48677D] transition-all duration-200 hover:bg-white hover:text-red-600 ${
@@ -572,6 +588,23 @@ const AdminSidebar = ({
             <LogOut size={19} strokeWidth={2} />
           </button>
         </div>
+      </div>
+
+      {/* Back to Home */}
+      <div className={`mb-3 shrink-0 ${isOpen ? "" : "flex justify-center"}`}>
+        <NavLink
+          to="/"
+          title={!isOpen ? "Back to home" : ""}
+          className={`flex h-[41px] items-center rounded-[9px] transition-all duration-200 ${
+            isOpen ? "gap-3 px-3" : "w-[48px] justify-center"
+          } text-[#263F52] hover:bg-[#A9C2D2] hover:text-[#263F52]`}
+        >
+          <Home size={20} strokeWidth={2.2} className="shrink-0" />
+
+          {isOpen && (
+            <span className="text-[12px] font-semibold">Back to home</span>
+          )}
+        </NavLink>
       </div>
 
       {/* Toggle Button */}

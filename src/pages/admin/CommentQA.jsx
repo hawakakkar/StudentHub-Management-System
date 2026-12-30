@@ -93,9 +93,9 @@ const getCategory = (message) => {
 
 const StatusBadge = ({ status }) => {
   const styles = {
-    pending: "bg-orange-50 text-orange-600",
-    published: "bg-emerald-50 text-emerald-600",
-    resolved: "bg-emerald-50 text-emerald-600",
+    pending: "bg-[#c4d8e7] text-[#2d526f]",
+    published: "bg-[#c4d8e7] text-[#2d526f]",
+    resolved: "bg-[#c4d8e7] text-[#2d526f]",
     hidden: "bg-gray-100 text-gray-600",
     rejected: "bg-red-50 text-red-600",
   };
@@ -136,7 +136,7 @@ function StatCard({
             {trend && (
               <span
                 className={`flex items-center text-xs font-semibold ${
-                  trendDown ? "text-red-500" : "text-emerald-500"
+                  trendDown ? "text-red-500" : "text-[#2d526f]"
                 }`}
               >
                 {trendDown ? (
@@ -229,12 +229,12 @@ function ActivityChart({ messages }) {
 
       <div className="mb-3 flex justify-center gap-6 text-xs">
         <span className="flex items-center gap-2 text-slate-500">
-          <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#5f839b]" />
           Comments
         </span>
 
         <span className="flex items-center gap-2 text-slate-500">
-          <span className="h-2.5 w-2.5 rounded-full bg-orange-300" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#A68868]" />
           Questions
         </span>
       </div>
@@ -265,7 +265,7 @@ function ActivityChart({ messages }) {
           <polyline
             points={getPoints("comments")}
             fill="none"
-            stroke="#62b5ec"
+            stroke="#5f839b"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -274,7 +274,7 @@ function ActivityChart({ messages }) {
           <polyline
             points={getPoints("questions")}
             fill="none"
-            stroke="#f4bb70"
+            stroke="#A68868"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -294,7 +294,7 @@ function ActivityChart({ messages }) {
                   cy={y1}
                   r="4"
                   fill="white"
-                  stroke="#62b5ec"
+                  stroke="#5f839b"
                   strokeWidth="3"
                 />
 
@@ -303,7 +303,7 @@ function ActivityChart({ messages }) {
                   cy={y2}
                   r="4"
                   fill="white"
-                  stroke="#f4bb70"
+                  stroke="#A68868"
                   strokeWidth="3"
                 />
 
@@ -329,7 +329,7 @@ function CategoryChart({ messages }) {
   const categories = [
     {
       label: "Course Related",
-      color: "#72bce9",
+      color: "#5f839b",
       value: messages.filter(
         (m) =>
           m.type === MESSAGE_TYPES.VIDEO_FEEDBACK ||
@@ -339,7 +339,7 @@ function CategoryChart({ messages }) {
     },
     {
       label: "Technical Support",
-      color: "#78ddc4",
+      color: "#2d526f",
       value: messages.filter(
         (m) =>
           m.type === MESSAGE_TYPES.CONTACT &&
@@ -348,7 +348,7 @@ function CategoryChart({ messages }) {
     },
     {
       label: "General Inquiry",
-      color: "#f4c58d",
+      color: "#A68868",
       value: messages.filter(
         (m) =>
           m.type === MESSAGE_TYPES.GENERAL_FEEDBACK ||
@@ -358,7 +358,7 @@ function CategoryChart({ messages }) {
     },
     {
       label: "Other",
-      color: "#b89ce9",
+      color: "#c4d8e7",
       value: messages.filter(
         (m) => !Object.values(MESSAGE_TYPES).includes(m.type),
       ).length,
@@ -392,7 +392,7 @@ function CategoryChart({ messages }) {
         <div
           className="relative flex h-40 w-40 shrink-0 items-center justify-center rounded-full"
           style={{
-            background: total ? `conic-gradient(${gradient})` : "#edf2f7",
+            background: total ? `conic-gradient(${gradient})` : "#c4d8e7",
           }}
         >
           <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-white">
@@ -578,7 +578,7 @@ export default function CommentQA() {
 
   return (
     <AdminLayout>
-      <div className="min-h-screen bg-[#f4f8fc] px-3 py-5 sm:px-5 lg:px-7">
+      <div className="min-h-screen  px-3 py-5 sm:px-5 lg:px-7">
         {/* Notification */}
         {notification && (
           <div className="fixed right-5 top-5 z-[100] flex items-center gap-2 rounded-xl bg-[#263F52] px-5 py-3 text-sm text-white shadow-xl">
@@ -590,7 +590,7 @@ export default function CommentQA() {
         {/* Page Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#5fafd9] to-[#5f839b] text-white shadow-md">
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#2d526f] to-[#5f839b] text-white shadow-md">
               <MessageSquare size={34} />
             </div>
 
@@ -616,7 +616,7 @@ export default function CommentQA() {
               setSearch("");
               setShowAll(true);
             }}
-            className="flex items-center gap-2 rounded-xl bg-[#4ba5e8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2d526f]"
+            className="flex items-center gap-2 rounded-xl bg-[#5f839b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2d526f]"
           >
             View All Messages
             <ArrowUpRight size={17} />
@@ -630,8 +630,8 @@ export default function CommentQA() {
             value={stats.totalComments}
             subtitle="All comments received"
             icon={MessageSquare}
-            iconColor="text-[#5f9fcb]"
-            iconBg="bg-sky-50"
+            iconColor="text-[#5f839b]"
+            iconBg="bg-[#c4d8e7]"
           />
 
           <StatCard
@@ -639,8 +639,8 @@ export default function CommentQA() {
             value={stats.totalQuestions}
             subtitle="Student questions"
             icon={HelpCircle}
-            iconColor="text-orange-400"
-            iconBg="bg-orange-50"
+            iconColor="text-[#A68868]"
+            iconBg="bg-[#c4d8e7]"
           />
 
           <StatCard
@@ -648,8 +648,8 @@ export default function CommentQA() {
             value={stats.answered}
             subtitle="Messages with replies"
             icon={CheckCircle2}
-            iconColor="text-emerald-500"
-            iconBg="bg-emerald-50"
+            iconColor="text-[#2d526f]"
+            iconBg="bg-[#c4d8e7]"
           />
 
           <StatCard
@@ -657,8 +657,8 @@ export default function CommentQA() {
             value={stats.pending}
             subtitle="Waiting for response"
             icon={Clock}
-            iconColor="text-sky-500"
-            iconBg="bg-sky-50"
+            iconColor="text-[#263F52]"
+            iconBg="bg-[#c4d8e7]"
           />
         </div>
 
@@ -679,7 +679,7 @@ export default function CommentQA() {
           <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
               <div className="flex items-center gap-2">
-                <MessageSquare className="text-[#5f9fcb]" size={22} />
+                <MessageSquare className="text-[#5f839b]" size={22} />
 
                 <h3 className="font-bold text-[#263F52]">
                   Recent Comments & Questions
@@ -688,7 +688,7 @@ export default function CommentQA() {
 
               <button
                 onClick={() => setShowAll(!showAll)}
-                className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-semibold text-[#438fc6] hover:bg-sky-100"
+                className="rounded-lg bg-[#c4d8e7] px-3 py-2 text-xs font-semibold text-[#2d526f] hover:bg-[#c4d8e7]"
               >
                 {showAll ? "Show Recent" : "View All"}
                 <ArrowUpRight className="ml-1 inline" size={14} />
@@ -743,7 +743,7 @@ export default function CommentQA() {
             {/* Table */}
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[850px] text-left">
-                <thead className="bg-[#f1f7fc] text-xs font-semibold text-[#2d526f]">
+                <thead className="bg-[#c4d8e7] text-xs font-semibold text-[#2d526f]">
                   <tr>
                     <th className="px-4 py-3">User</th>
                     <th className="px-4 py-3">Type</th>
@@ -763,7 +763,7 @@ export default function CommentQA() {
                     >
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e6f0f7] text-xs font-bold text-[#2d526f]">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#c4d8e7] text-xs font-bold text-[#2d526f]">
                             {(message.name || "U").slice(0, 2).toUpperCase()}
                           </div>
 
@@ -783,8 +783,8 @@ export default function CommentQA() {
                         <span
                           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                             message.type === MESSAGE_TYPES.VIDEO_QUESTION
-                              ? "bg-orange-50 text-orange-600"
-                              : "bg-sky-50 text-sky-600"
+                              ? "bg-[#c4d8e7] text-[#A68868]"
+                              : "bg-[#c4d8e7] text-[#2d526f]"
                           }`}
                         >
                           {TYPE_LABELS[message.type] || "Message"}
@@ -813,7 +813,7 @@ export default function CommentQA() {
                         <button
                           onClick={() => openMessage(message)}
                           title="View message"
-                          className="rounded-lg border border-slate-200 p-2 text-[#5f839b] transition hover:bg-sky-50"
+                          className="rounded-lg border border-slate-200 p-2 text-[#5f839b] transition hover:bg-[#c4d8e7]"
                         >
                           <Eye size={16} />
                         </button>
@@ -825,7 +825,7 @@ export default function CommentQA() {
 
               {visibleMessages.length === 0 && (
                 <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
-                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#edf4f9]">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#c4d8e7]">
                     <MessageSquare size={28} className="text-[#5f839b]" />
                   </div>
 
@@ -875,7 +875,7 @@ export default function CommentQA() {
             {/* Quick Actions */}
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
-                <Zap className="text-sky-500" size={23} />
+                <Zap className="text-[#5f839b]" size={23} />
 
                 <h3 className="font-bold text-[#263F52]">Quick Actions</h3>
               </div>
@@ -887,7 +887,7 @@ export default function CommentQA() {
                     setFilterStatus("all");
                     setShowAll(true);
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl bg-[#edf6fc] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#dceefa]"
+                  className="flex w-full items-center gap-3 rounded-xl bg-[#c4d8e7] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#c4d8e7]"
                 >
                   <MessageCircle size={18} />
                   Answer Questions
@@ -899,7 +899,7 @@ export default function CommentQA() {
                     setFilterStatus("all");
                     setShowAll(true);
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl bg-[#edf6fc] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#dceefa]"
+                  className="flex w-full items-center gap-3 rounded-xl bg-[#c4d8e7] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#c4d8e7]"
                 >
                   <Reply size={18} />
                   Manage Comments
@@ -911,7 +911,7 @@ export default function CommentQA() {
                     setFilterStatus("all");
                     setShowAll(true);
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl bg-[#edf6fc] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#dceefa]"
+                  className="flex w-full items-center gap-3 rounded-xl bg-[#c4d8e7] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#c4d8e7]"
                 >
                   <Mail size={18} />
                   View Contact Messages
@@ -923,7 +923,7 @@ export default function CommentQA() {
                     setFilterType("all");
                     setShowAll(true);
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl bg-[#edf6fc] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#dceefa]"
+                  className="flex w-full items-center gap-3 rounded-xl bg-[#c4d8e7] px-4 py-3 text-left text-sm font-medium text-[#2d526f] transition hover:bg-[#c4d8e7]"
                 >
                   <Clock size={18} />
                   View Pending Messages
@@ -934,7 +934,7 @@ export default function CommentQA() {
             {/* Student Support */}
             <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
               <div className="flex items-center gap-3 p-5">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#c4d8e7]">
                   <Headphones className="text-[#5f839b]" size={26} />
                 </div>
 
@@ -947,7 +947,7 @@ export default function CommentQA() {
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 bg-[#f3f8fc] p-4">
+              <div className="border-t border-slate-100 bg-[#c4d8e7] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="text-xs text-slate-500">
@@ -961,7 +961,7 @@ export default function CommentQA() {
 
                   <button
                     onClick={() => quickFilter("pending")}
-                    className="rounded-lg bg-[#5f9fcb] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#2d526f]"
+                    className="rounded-lg bg-[#5f839b] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#2d526f]"
                   >
                     Open Support
                   </button>
@@ -972,7 +972,7 @@ export default function CommentQA() {
             {/* Email information */}
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#c4d8e7]">
                   <Mail className="text-[#A68868]" size={21} />
                 </div>
 
@@ -988,7 +988,7 @@ export default function CommentQA() {
                 enabled later by connecting a backend and email service.
               </p>
 
-              <span className="mt-3 inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
+              <span className="mt-3 inline-flex rounded-full bg-[#c4d8e7] px-3 py-1 text-xs font-semibold text-[#A68868]">
                 Not Connected
               </span>
             </div>
@@ -1027,10 +1027,10 @@ export default function CommentQA() {
 
               <div className="space-y-5 p-5">
                 {/* User Info */}
-                <div className="rounded-xl bg-[#f4f8fc] p-4">
+                <div className="rounded-xl bg-[#c4d8e7] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#dceaf4] text-[#2d526f]">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#2d526f]">
                         <User size={23} />
                       </div>
 
@@ -1112,7 +1112,7 @@ export default function CommentQA() {
                       {selectedMessage.replies.map((reply) => (
                         <div
                           key={reply.id}
-                          className="rounded-xl border border-[#dceaf4] bg-[#f4f8fc] p-4"
+                          className="rounded-xl border border-[#c4d8e7] bg-[#c4d8e7] p-4"
                         >
                           <div className="mb-2 flex items-center justify-between gap-2">
                             <p className="text-xs font-bold text-[#2d526f]">
@@ -1128,7 +1128,7 @@ export default function CommentQA() {
                             {reply.text}
                           </p>
 
-                          <p className="mt-2 text-[10px] text-orange-500">
+                          <p className="mt-2 text-[10px] text-[#A68868]">
                             Email: {reply.emailDelivery?.status || "not_sent"}
                           </p>
                         </div>
@@ -1152,7 +1152,7 @@ export default function CommentQA() {
                   />
 
                   {selectedMessage.type === MESSAGE_TYPES.CONTACT && (
-                    <p className="mt-2 flex items-center gap-2 text-xs text-orange-600">
+                    <p className="mt-2 flex items-center gap-2 text-xs text-[#A68868]">
                       <Mail size={14} />
                       Reply will be saved locally. It will not be emailed yet.
                     </p>
@@ -1182,7 +1182,7 @@ export default function CommentQA() {
                           MESSAGE_STATUSES.PUBLISHED,
                         )
                       }
-                      className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-600 hover:bg-emerald-100"
+                      className="rounded-lg bg-[#c4d8e7] px-3 py-2 text-xs font-semibold text-[#2d526f] hover:bg-[#c4d8e7]"
                     >
                       <CheckCircle2 size={15} className="mx-auto mb-1" />
                       Publish
@@ -1208,7 +1208,7 @@ export default function CommentQA() {
                           MESSAGE_STATUSES.RESOLVED,
                         )
                       }
-                      className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-600 hover:bg-sky-100"
+                      className="rounded-lg bg-[#c4d8e7] px-3 py-2 text-xs font-semibold text-[#2d526f] hover:bg-[#c4d8e7]"
                     >
                       <CheckCircle2 size={15} className="mx-auto mb-1" />
                       Resolve
