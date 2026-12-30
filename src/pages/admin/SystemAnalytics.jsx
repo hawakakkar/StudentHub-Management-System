@@ -668,7 +668,7 @@ export default function SystemAnalytics() {
       <div className="min-h-screen w-full  p-3 font-sans sm:p-4 xl:p-5">
         {/* Page heading */}
         <div className="relative mb-6 overflow-hidden">
-          <div className="pointer-events-none absolute -right-10 -top-20 h-48 w-48 rounded-full blur-3xl" />
+          <div className="pointer-events-none absolute -right-10 -top-20 h-48 w-48 rounded-full bg-[#DCE8EC]/60 blur-3xl" />
           <div className="relative flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="mb-2 flex items-center gap-2 text-[10px] text-[#71808B]">
@@ -898,7 +898,7 @@ export default function SystemAnalytics() {
               Ranked by enrollment counts stored in course records.
             </p>
           </Panel>
-          <Panel className="ai-insights-card relative overflow-hidden bg-gradient-to-br from-[#F4F7F7] to-[#E7EFF1] xl:col-span-4">
+          <Panel className="relative overflow-hidden bg-gradient-to-br from-[#F4F7F7] to-[#E7EFF1] xl:col-span-4">
             <div className="pointer-events-none absolute -bottom-10 -right-8 h-36 w-36 rounded-full bg-white/60 blur-2xl" />
             <div className="relative">
               <div className="mb-5 flex items-center gap-2">

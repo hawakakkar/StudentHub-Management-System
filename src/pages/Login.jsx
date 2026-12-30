@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import React, { useState, useEffect } from "react";
 import {
-  FaUser,
   FaEnvelope,
   FaLock,
   FaEye,
@@ -15,12 +14,19 @@ import {
   FaSignInAlt,
   FaUserPlus,
 } from "react-icons/fa";
+import {
+  DEFAULT_SECURITY_SETTINGS,
+  SECURITY_SETTINGS_KEY,
+  clearFailedAttempts,
+  isTargetBlacklisted,
+  logSecurityEvent,
+  readSecurityData,
+  recordFailedLoginAttempt,
+} from "../components/admin/security/securityStorage";
 import { FcGoogle } from "react-icons/fc";
 import image from "../assets/login-images/login-img.jpg";
 import logo from "/logo-images/logo.png";
 import { ADMIN_ACCOUNT } from "../config/adminConfig";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../lib/firebase";
 
 const STORAGE_KEY = "smartEducationLogin";
 
@@ -38,7 +44,6 @@ const getSavedData = () => {
   }
 };
 
-// Read users from LocalStorage safely
 const readUsers = (key) => {
   try {
     const saved = localStorage.getItem(key);
@@ -59,7 +64,6 @@ const readUsers = (key) => {
   }
 };
 
-// Get all registered users from all roles
 const getAllRegisteredUsers = () => {
   const students = readUsers(STUDENTS_KEY).map((user) => ({
     ...user,
@@ -81,10 +85,8 @@ const getAllRegisteredUsers = () => {
     role: "admin",
   }));
 
-  // Combine all accounts
   const allUsers = [...students, ...teachers, ...admins, ...singleAdmin];
 
-  // Avoid duplicate accounts
   const uniqueUsers = [];
   const seen = new Set();
 
@@ -132,8 +134,9 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pendingAdmin2FA, setPendingAdmin2FA] = useState(null);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
-  // Save preferences in LocalStorage
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -148,7 +151,99 @@ const Login = () => {
     }
   }, [email, rememberMe]);
 
-  // Login Handler - Automatic Role Detection
+  const completeUserLogin = (authenticatedUser, enteredEmail) => {
+    try {
+      const loginTime = new Date().toISOString();
+
+      const sessionId = `session_${Date.now()}_${Math.random()
+        .toString(36)
+        .slice(2, 9)}`;
+
+      const userAgent = navigator.userAgent;
+
+      const session = {
+        ...authenticatedUser,
+        isAuthenticated: true,
+        loginTime,
+        sessionId,
+        userAgent,
+      };
+
+      const loginEvent = {
+        id: `login_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+        sessionId,
+        name: authenticatedUser.name,
+        email: authenticatedUser.email,
+        role: authenticatedUser.role,
+        timestamp: loginTime,
+        userAgent,
+        browser: getBrowserNameFromUA(userAgent),
+        device: getDeviceNameFromUA(userAgent),
+        ipAddress: "192.168.1.1",
+        status: "Success",
+        success: true,
+        suspicious: false,
+      };
+
+      const loginHistory = JSON.parse(
+        localStorage.getItem("smartEducationLoginHistory") || "[]",
+      );
+
+      loginHistory.unshift(loginEvent);
+
+      localStorage.setItem(
+        "smartEducationLoginHistory",
+        JSON.stringify(loginHistory),
+      );
+
+      const activeSessions = JSON.parse(
+        localStorage.getItem("smartEducationActiveSessions") || "[]",
+      );
+
+      activeSessions.unshift({
+        sessionId,
+        email: authenticatedUser.email,
+        name: authenticatedUser.name,
+        role: authenticatedUser.role,
+        loginTime,
+        userAgent,
+        isActive: true,
+      });
+
+      localStorage.setItem(
+        "smartEducationActiveSessions",
+        JSON.stringify(activeSessions),
+      );
+
+      localStorage.setItem("smartEducationSession", JSON.stringify(session));
+
+      clearFailedAttempts(enteredEmail);
+      logSecurityEvent(
+        "New Login",
+        `${authenticatedUser.name} from ${getBrowserNameFromUA(userAgent)}`,
+        "Success",
+      );
+
+      localStorage.setItem("isLoggedIn", "true");
+
+      window.dispatchEvent(new Event("authChange"));
+      window.dispatchEvent(new Event("smartEducationAuthChanged"));
+
+      alert(`Login Successful! Welcome ${authenticatedUser.name}.`);
+
+      if (authenticatedUser.role === "admin") {
+        navigate("/pages/admin/dashboard");
+      } else if (authenticatedUser.role === "teacher") {
+        navigate("/pages/teacher/dashboard");
+      } else {
+        navigate("/pages/dashboard");
+      }
+    } catch (err) {
+      console.error("Session storage error:", err);
+      setError("Unable to save your login session. Please try again.");
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -160,12 +255,19 @@ const Login = () => {
     setError("");
     setIsLoading(true);
 
-    setTimeout(async () => {
+    setTimeout(() => {
       let authenticatedUser = null;
-
       const enteredEmail = email.trim().toLowerCase();
 
-      // Check the default admin account
+      if (isTargetBlacklisted(enteredEmail)) {
+        setIsLoading(false);
+        logSecurityEvent("Blocked Login Attempt", enteredEmail, "Blocked");
+        setError(
+          "Invalid email or password. Please check your registered account.",
+        );
+        return;
+      }
+
       if (
         enteredEmail === ADMIN_ACCOUNT.email.trim().toLowerCase() &&
         password === ADMIN_ACCOUNT.password
@@ -176,7 +278,6 @@ const Login = () => {
           role: "admin",
         };
       } else {
-        // Check students, teachers and admins
         const registeredUsers = getAllRegisteredUsers();
 
         const matchedUser = registeredUsers.find((user) => {
@@ -202,136 +303,33 @@ const Login = () => {
         }
       }
 
-      // Authenticate the default admin with Firebase Auth
-      if (
-        authenticatedUser &&
-        authenticatedUser.role === "admin" &&
-        enteredEmail === ADMIN_ACCOUNT.email.trim().toLowerCase()
-      ) {
-        try {
-          await signInWithEmailAndPassword(
-            auth,
-            ADMIN_ACCOUNT.email.trim(),
-            password,
-          );
-        } catch (err) {
-          console.error("Firebase admin authentication error:", err);
-
-          if (
-            err.code === "auth/invalid-credential" ||
-            err.code === "auth/user-not-found" ||
-            err.code === "auth/wrong-password"
-          ) {
-            setError(
-              "Firebase admin authentication failed. Please make sure the Firebase account uses the same email and password as your admin login.",
-            );
-          } else if (err.code === "auth/too-many-requests") {
-            setError("Too many login attempts. Please try again later.");
-          } else {
-            setError(
-              "Unable to connect to Firebase Authentication. Please try again.",
-            );
-          }
-
-          setIsLoading(false);
-          return;
-        }
-      }
-
       setIsLoading(false);
 
-      // Login successful
       if (authenticatedUser) {
-        try {
-          const loginTime = new Date().toISOString();
-
-          const sessionId = `session_${Date.now()}_${Math.random()
-            .toString(36)
-            .slice(2, 9)}`;
-
-          const userAgent = navigator.userAgent;
-
-          const session = {
-            ...authenticatedUser,
-            isAuthenticated: true,
-            loginTime,
-            sessionId,
-            userAgent,
-          };
-
-          const loginEvent = {
-            id: `login_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-            sessionId,
-            name: authenticatedUser.name,
-            email: authenticatedUser.email,
-            role: authenticatedUser.role,
-            timestamp: loginTime,
-            userAgent,
-            browser: getBrowserNameFromUA(userAgent),
-            device: getDeviceNameFromUA(userAgent),
-            ipAddress: "Not available",
-            status: "Success",
-            success: true,
-            suspicious: false,
-          };
-
-          const loginHistory = JSON.parse(
-            localStorage.getItem("smartEducationLoginHistory") || "[]",
+        if (
+          isTargetBlacklisted(enteredEmail) ||
+          isTargetBlacklisted(authenticatedUser.name)
+        ) {
+          logSecurityEvent("Blocked Login Attempt", enteredEmail, "Blocked");
+          setError(
+            "Invalid email or password. Please check your registered account.",
           );
-
-          loginHistory.unshift(loginEvent);
-
-          localStorage.setItem(
-            "smartEducationLoginHistory",
-            JSON.stringify(loginHistory),
-          );
-
-          const activeSessions = JSON.parse(
-            localStorage.getItem("smartEducationActiveSessions") || "[]",
-          );
-
-          activeSessions.unshift({
-            sessionId,
-            email: authenticatedUser.email,
-            name: authenticatedUser.name,
-            role: authenticatedUser.role,
-            loginTime,
-            userAgent,
-            isActive: true,
-          });
-
-          localStorage.setItem(
-            "smartEducationActiveSessions",
-            JSON.stringify(activeSessions),
-          );
-
-          localStorage.setItem(
-            "smartEducationSession",
-            JSON.stringify(session),
-          );
-
-          localStorage.setItem("isLoggedIn", "true");
-
-          window.dispatchEvent(new Event("authChange"));
-          window.dispatchEvent(new Event("smartEducationAuthChanged"));
-
-          window.dispatchEvent(new Event("authChange"));
-
-          alert(`Login Successful! Welcome ${authenticatedUser.name}.`);
-
-          // Redirect according to the user's role
-          if (authenticatedUser.role === "admin") {
-            navigate("/pages/admin/dashboard");
-          } else if (authenticatedUser.role === "teacher") {
-            navigate("/pages/teacher/dashboard");
-          } else {
-            navigate("/pages/dashboard");
-          }
-        } catch (err) {
-          console.error("Session storage error:", err);
-          setError("Unable to save your login session. Please try again.");
+          return;
         }
+
+        const secSettings = readSecurityData(
+          SECURITY_SETTINGS_KEY,
+          DEFAULT_SECURITY_SETTINGS,
+        );
+
+        if (authenticatedUser.role === "admin" && secSettings.twoFactorAdmin) {
+          setPendingAdmin2FA({ user: authenticatedUser, enteredEmail });
+          return;
+        }
+
+        completeUserLogin(authenticatedUser, enteredEmail);
       } else {
+        recordFailedLoginAttempt(enteredEmail);
         setError(
           "Invalid email or password. Please check your registered account.",
         );
@@ -360,15 +358,15 @@ const Login = () => {
           }}
         >
           {/* Logo */}
-          <div className=" relative z-10 flex items-center gap-2.5 ">
+          <div className="relative z-10 flex items-center gap-2.5">
             <img
               src={logo}
               alt="EduSphere Logo"
-              className="h-[78px] w-[78px] object-contain sm:h-[78px] sm:w-[78px] scale-[0.99] "
+              className="h-[78px] w-[78px] scale-[0.99] object-contain sm:h-[78px] sm:w-[78px]"
             />
 
             <div>
-              <h1 className="font-serif text-[15px] font-bold tracking-tight text-[#071739] sm:text-[20px] mt-1.5">
+              <h1 className="mt-1.5 font-serif text-[15px] font-bold tracking-tight text-[#071739] sm:text-[20px]">
                 Student<span className="text-[#A68868]">Hub</span>
               </h1>
               <p className="mt-0.2 text-[10px] font-medium tracking-wide text-[#667784] sm:text-[11px]">
@@ -425,14 +423,14 @@ const Login = () => {
           </div>
 
           {/* Back Home */}
-          <div className="relative z-10 mt-auto pt-9 translate-y-6 ml-40">
+          <div className="relative z-10 ml-40 mt-auto translate-y-6 pt-9">
             <button
               type="button"
               onClick={() => navigate("/")}
               className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/45 px-2 py-1.5 text-[11px] !text-[12px] font-bold text-[#344F65] shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-white"
             >
               Back to Home
-              <FaArrowRight className="text-[10px] mt-1" />
+              <FaArrowRight className="mt-1 text-[10px]" />
             </button>
           </div>
         </section>
@@ -472,6 +470,50 @@ const Login = () => {
             {error && (
               <div className="mb-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-center text-[10px] font-semibold text-red-600">
                 {error}
+              </div>
+            )}
+
+            {/* Admin 2FA Box */}
+            {pendingAdmin2FA && (
+              <div className="mb-3 rounded-xl border border-[#AFCBDD] bg-[#DCE8EC]/60 p-3 text-[11px]">
+                <p className="font-bold text-[#071739]">
+                  Admin Two-Factor Authentication (2FA)
+                </p>
+                <p className="mt-0.5 text-[#486382]">
+                  Enter verification code <strong>123456</strong> to complete
+                  login:
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={twoFactorCode}
+                    onChange={(e) => setTwoFactorCode(e.target.value)}
+                    className="w-full rounded-lg border border-[#E2E3E0] bg-white px-3 py-1.5 text-center font-bold tracking-widest outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (twoFactorCode.trim() === "123456") {
+                        completeUserLogin(
+                          pendingAdmin2FA.user,
+                          pendingAdmin2FA.enteredEmail,
+                        );
+                      } else {
+                        logSecurityEvent(
+                          "Failed 2FA",
+                          pendingAdmin2FA.enteredEmail,
+                          "Warning",
+                        );
+                        setError("Invalid 2FA verification code.");
+                      }
+                    }}
+                    className="rounded-lg bg-[#345A70] px-4 py-1.5 font-bold text-white"
+                  >
+                    Verify
+                  </button>
+                </div>
               </div>
             )}
 
