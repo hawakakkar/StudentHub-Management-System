@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import AcademicStatCard from "../../components/admin/academic/AcademicStatCard";
-import { loadCourses } from "../../components/admin/courses/courseStorage";
 import {
   COURSE_USERS_KEY,
   DEFAULT_COURSE_USERS,
@@ -29,6 +27,8 @@ import {
   User,
   ListChecks,
 } from "lucide-react";
+
+const REJECTED_COUNT_KEY = "smartEducationRejectedRequestsCount";
 
 const statusBadge = {
   Pending: "bg-[#F5EBE0] text-[#A68868]",
