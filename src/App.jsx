@@ -42,8 +42,6 @@ import TransactionsPayments from "./pages/admin/TransactionsPayments";
 import FeesInvoices from "./pages/admin/FeesInvoices";
 import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
 import CommentQA from "./pages/admin/CommentQA";
-
-import ClassesSubjects from "./pages/admin/ClassesSubjects";
 import GeneralSettings from "./pages/admin/GeneralSettings";
 import NotificationTemplates from "./pages/admin/NotificationTemplates";
 
