@@ -25,7 +25,6 @@ import CreateUpdateUser from "./pages/admin/CreateUpdateUser";
 import RolePermissions from "./pages/admin/RolePermissions";
 import AccessLogs from "./pages/admin/AccessLogs";
 import ModulesLessons from "./pages/admin/ModulesLessons";
-import LearningResources from "./pages/admin/LearningResources";
 import Assignments from "./pages/admin/Assignments";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -162,11 +161,6 @@ function App() {
 
       <Route path="/pages/admin/access-logs" element={<AccessLogs />} />
       <Route path="/pages/admin/modules" element={<ModulesLessons />} />
-
-      <Route
-        path="/pages/admin/learning-resources"
-        element={<LearningResources />}
-      />
 
       <Route path="/pages/admin/assignments" element={<Assignments />} />
 

@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import AcademicStatCard from "../../components/admin/academic/AcademicStatCard";
-import {
-  loadCourses,
-  saveCourses,
-} from "../../components/admin/courses/courseStorage";
+import { loadCourses } from "../../components/admin/courses/courseStorage";
 import {
   COURSE_USERS_KEY,
   DEFAULT_COURSE_USERS,
@@ -31,12 +29,7 @@ import {
   ArrowRight,
   UserPlus,
   X,
-  RefreshCw,
-  Trash2,
-  Send,
 } from "lucide-react";
-
-const NOTIFICATIONS_KEY = "smartEducationNotifications";
 
 const statusStyle = {
   Active: "bg-[#E3F1E8] text-[#3D7A58]",
@@ -283,8 +276,6 @@ const CourseUsers = () => {
     URL.revokeObjectURL(url);
   };
 
-  const targetCount = selectedIds.length || (activeUser ? 1 : 0);
-
   return (
     <AdminLayout>
       <div className="space-y-5">
@@ -447,13 +438,23 @@ const CourseUsers = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0F3F4]">
-                  {rows.length === 0 ? (
-                    <tr>
+                  {rows.map((user) => (
+                    <tr
+                      key={user.id}
+                      onClick={() => setActiveUser(user)}
+                      className={`cursor-pointer transition hover:bg-[#FAFBFA] ${
+                        activeUser?.id === user.id ? "bg-[#F5F8FA]" : ""
+                      }`}
+                    >
                       <td
-                        colSpan={8}
-                        className="py-8 text-center text-[12px] text-[#71808B]"
+                        className="px-2.5 py-2.5"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        No users found for the selected filters.
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(user.id)}
+                          onChange={() => toggleSelectOne(user.id)}
+                        />
                       </td>
                     </tr>
                   ) : (
@@ -683,9 +684,7 @@ const CourseUsers = () => {
 
               <button
                 type="button"
-                onClick={() =>
-                  currentCourse && setViewCourseModal(currentCourse)
-                }
+                onClick={() => navigate("/pages/admin/courses")}
                 className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#EAF0F2] py-2 text-[11px] font-semibold text-[#345A70] hover:bg-[#DCE8EC]"
               >
                 View Course Details
@@ -715,7 +714,7 @@ const CourseUsers = () => {
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9E9E5] bg-[#FAFBFA] py-2 text-[11px] font-semibold text-[#345A70] hover:bg-[#EAF0F2] disabled:opacity-40"
               >
                 <Bell className="h-3.5 w-3.5" />
-                Send Notification {targetCount > 0 && `(${targetCount})`}
+                Send Notification
               </button>
 
               <button
@@ -733,7 +732,7 @@ const CourseUsers = () => {
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#F3E6E6] bg-[#F3E6E6]/40 py-2 text-[11px] font-semibold text-[#A65A5A] hover:bg-[#F3E6E6] disabled:opacity-40"
               >
                 <UserMinus className="h-3.5 w-3.5" />
-                Remove from Course {targetCount > 0 && `(${targetCount})`}
+                Remove from Course
               </button>
             </div>
           </div>
@@ -940,64 +939,6 @@ const CourseUsers = () => {
                   className="rounded-xl bg-[#486382] px-4 py-2 text-white"
                 >
                   Add User
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {openNotifyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071739]/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b border-[#E9E9E5] pb-3">
-              <h3 className="text-[16px] font-bold text-[#071739]">
-                Send Notification ({targetCount})
-              </h3>
-              <button type="button" onClick={() => setOpenNotifyModal(false)}>
-                <X className="h-4 w-4 text-[#71808B]" />
-              </button>
-            </div>
-            <form
-              onSubmit={handleSendNotification}
-              className="space-y-3 text-[12px]"
-            >
-              <div>
-                <label className="mb-1 block font-semibold">Subject</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Course Schedule Update"
-                  value={notifyTitle}
-                  onChange={(e) => setNotifyTitle(e.target.value)}
-                  className="w-full rounded-xl border border-[#E9E9E5] px-3 py-2 outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold">Message</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Write your message..."
-                  value={notifyMessage}
-                  onChange={(e) => setNotifyMessage(e.target.value)}
-                  className="w-full rounded-xl border border-[#E9E9E5] p-3 outline-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setOpenNotifyModal(false)}
-                  className="rounded-xl border border-[#E9E9E5] px-4 py-2"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex items-center gap-1.5 rounded-xl bg-[#486382] px-4 py-2 text-white"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  Send
                 </button>
               </div>
             </form>
