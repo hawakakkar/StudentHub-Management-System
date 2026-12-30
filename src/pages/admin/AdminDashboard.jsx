@@ -702,7 +702,7 @@ export default function AdminDashboard() {
 
   return (
     <AdminDashboardLayout>
-      <div className="min-h-screen p-4 font-sans sm:p-5 lg:p-6">
+      <div className="min-h-screen b p-4 font-sans sm:p-5 lg:p-6">
         {/* Page Heading */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -823,7 +823,7 @@ export default function AdminDashboard() {
         {/* Bottom Panels */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           {/* Recent Activities */}
-          <div className=" rounded-2xl border border-[#E9E9E5] bg-white p-4 shadow-sm xl:col-span-4">
+          <div className="rounded-2xl border border-[#E9E9E5] bg-white p-4 shadow-sm xl:col-span-4">
             <SectionTitle
               icon={FaClock}
               title="Recent Activities"
@@ -847,7 +847,7 @@ export default function AdminDashboard() {
                   key={activity.id || index}
                   className="flex items-start gap-2.5"
                 >
-                  <div className="activity-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c4d8e7] text-[#2d526f]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c4d8e7] text-[#2d526f]">
                     <FaClipboardList className="text-[11px]" />
                   </div>
 
@@ -895,7 +895,7 @@ export default function AdminDashboard() {
             <div className="flex flex-col gap-3">
               {upcomingEvents.map((event) => (
                 <div key={event.id} className="flex items-center gap-3">
-                  <div className="event-icon flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#c4d8e7] text-[#263F52]">
+                  <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#c4d8e7] text-[#263F52]">
                     <strong className="text-[15px] leading-4">
                       {new Date(event.date).getDate()}
                     </strong>
@@ -924,7 +924,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* AI Insights */}
-          <div className="ai-insights-card  relative overflow-hidden rounded-2xl border border-[#E1E9EA] bg-gradient-to-br from-[#F0F5F6] to-[#E4EDF0] p-4 text-[#263F52] shadow-sm transition-colors duration-300 dark:border-[#394d5d] dark:from-[#1e2d39] dark:to-[#263744] dark:text-[#e7edf2] xl:col-span-4">
+          <div className="relative overflow-hidden rounded-2xl border border-[#E1E9EA] bg-gradient-to-br from-[#F0F5F6] to-[#E4EDF0] p-4 shadow-sm xl:col-span-4">
             <div className="mb-4 flex items-center gap-2">
               <FaRobot className="text-xl text-[#2d526f]" />
               <h3 className="text-[14px] font-bold text-[#2d526f]">

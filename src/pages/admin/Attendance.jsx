@@ -18,11 +18,14 @@ import {
   CalendarRange,
 } from "lucide-react";
 import { loadCourses } from "../../components/admin/courses/courseStorage";
+
 const ATTENDANCE_KEY = "edusphere_attendance_records_v1";
+
 const todayISO = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
+
 const readAttendance = () => {
   try {
     const value = JSON.parse(localStorage.getItem(ATTENDANCE_KEY) || "[]");
@@ -31,9 +34,11 @@ const readAttendance = () => {
     return [];
   }
 };
+
 const makeId = () =>
   globalThis.crypto?.randomUUID?.() ||
   `attendance_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
 const safeDate = (value) => {
   if (!value) return "";
   const date = new Date(`${value}T00:00:00`);
@@ -45,15 +50,18 @@ const safeDate = (value) => {
         year: "numeric",
       });
 };
+
 const percent = (present, total) =>
   total > 0 ? Math.round((present / total) * 1000) / 10 : 0;
+
 const Panel = ({ children, className = "" }) => (
   <section
-    className={`rounded-[18px] border border-[#c4d8e7] bg-white shadow-[0_3px_14px_rgba(45,82,111,0.05)] ${className}`}
+    className={`rounded-[18px] border border-[#E5EEF5] bg-white shadow-[0_3px_14px_rgba(45,82,111,0.05)] ${className}`}
   >
     {children}
   </section>
 );
+
 const StatCard = ({
   title,
   value,
@@ -69,21 +77,22 @@ const StatCard = ({
       <Icon className="h-6 w-6" />
     </div>
     <div className="min-w-0">
-      <p className="text-[12px] font-medium text-[#2d526f]">{title}</p>
+      <p className="text-[12px] font-medium text-[#486382]">{title}</p>
       <div className="mt-1 flex flex-wrap items-baseline gap-2">
-        <strong className="text-[25px] leading-none text-[#263F52]">
+        <strong className="text-[25px] leading-none text-[#173F70]">
           {value}
         </strong>
         {valueDetail && (
-          <span className="text-[11px] font-semibold text-[#5f839b]">
+          <span className="text-[11px] font-semibold text-[#38B98E]">
             {valueDetail}
           </span>
         )}
       </div>
-      <p className="mt-1 text-[10px] text-[#5f839b]">{detail}</p>
+      <p className="mt-1 text-[10px] text-[#8295A7]">{detail}</p>
     </div>
   </Panel>
 );
+
 const Attendance = () => {
   const [courses, setCourses] = useState(() => loadCourses());
   const [records, setRecords] = useState(() => readAttendance());
@@ -104,9 +113,11 @@ const Attendance = () => {
     status: "High",
   });
   const [error, setError] = useState("");
+
   useEffect(() => {
     localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(records));
   }, [records]);
+
   useEffect(() => {
     const refresh = () => setCourses(loadCourses());
     window.addEventListener("storage", refresh);
@@ -116,6 +127,7 @@ const Attendance = () => {
       window.removeEventListener("edusphere-data-updated", refresh);
     };
   }, []);
+
   const filteredRecords = useMemo(() => {
     const now = new Date();
     let from = startDate;
@@ -160,6 +172,7 @@ const Attendance = () => {
     endDate,
     period,
   ]);
+
   const students = useMemo(
     () =>
       [
@@ -171,6 +184,7 @@ const Attendance = () => {
       ].sort(),
     [records],
   );
+
   const todayRecords = records.filter((item) => item.date === todayISO());
   const todayTotal = todayRecords.reduce(
     (sum, item) => sum + Number(item.total || 0),
@@ -190,6 +204,7 @@ const Attendance = () => {
     0,
   );
   const average = percent(allPresent, allTotal);
+
   const courseBreakdown = useMemo(() => {
     const map = new Map();
     filteredRecords.forEach((record) => {
@@ -205,6 +220,7 @@ const Attendance = () => {
       .map((item) => ({ ...item, rate: percent(item.present, item.total) }))
       .sort((a, b) => b.rate - a.rate);
   }, [filteredRecords, courses]);
+
   const trend = useMemo(() => {
     const days = [];
     for (let i = 6; i >= 0; i--) {
@@ -231,6 +247,7 @@ const Attendance = () => {
     }
     return days;
   }, [filteredRecords]);
+
   const openAdd = () => {
     setEditingId(null);
     setForm({
@@ -243,6 +260,7 @@ const Attendance = () => {
     setError("");
     setModalOpen(true);
   };
+
   const openEdit = (record) => {
     setEditingId(record.id);
     setForm({
@@ -255,6 +273,7 @@ const Attendance = () => {
     setError("");
     setModalOpen(true);
   };
+
   const saveRecord = (event) => {
     event.preventDefault();
     const course = courses.find(
@@ -305,6 +324,7 @@ const Attendance = () => {
     );
     setModalOpen(false);
   };
+
   const exportCSV = () => {
     const rows = [
       [
@@ -344,6 +364,7 @@ const Attendance = () => {
     link.click();
     URL.revokeObjectURL(url);
   };
+
   const visibleRecords = showAll
     ? filteredRecords
     : filteredRecords.slice(0, 5);
@@ -354,39 +375,41 @@ const Attendance = () => {
         `${30 + index * 105},${150 - (item.rate / maxRate) * 125}`,
     )
     .join(" ");
+
   return (
     <AdminLayout>
       <div className="min-h-full space-y-4  pb-6">
         <div className="flex flex-wrap items-center justify-between gap-4 px-1 pt-1">
           <div className="flex items-center gap-4">
-            <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-gradient-to-br from-[#5f839b] to-[#2d526f] text-white shadow-md">
+            <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-gradient-to-br from-[#72D4F0] to-[#398DD4] text-white shadow-md">
               <CalendarDays className="h-10 w-10" />
             </div>
             <div>
-              <p className="text-[13px] font-medium text-[#5f839b]">
+              <p className="text-[13px] font-medium text-[#3995D7]">
                 Student Attendance
               </p>
-              <h1 className="mt-0.5 text-[27px] font-bold tracking-tight text-[#263F52]">
+              <h1 className="mt-0.5 text-[27px] font-bold tracking-tight text-[#123F78]">
                 Attendance
               </h1>
-              <p className="mt-1 text-[13px] text-[#2d526f]">
+              <p className="mt-1 text-[13px] text-[#315D8C]">
                 Track and manage student attendance
               </p>
             </div>
           </div>
           <button
             onClick={exportCSV}
-            className="flex items-center gap-2 rounded-xl bg-[#2d526f] px-5 py-3 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#263F52]"
+            className="flex items-center gap-2 rounded-xl bg-[#398FD5] px-5 py-3 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#287DC1]"
           >
             <Download className="h-4 w-4" /> Export Report
           </button>
         </div>
+
         <Panel className="flex flex-wrap items-center gap-3 p-3">
           <label className="relative min-w-[190px] flex-1">
             <select
               value={studentFilter}
               onChange={(e) => setStudentFilter(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-[#c4d8e7] bg-white px-4 py-3 pr-9 text-[13px] text-[#263F52] outline-none focus:border-[#5f839b]"
+              className="w-full appearance-none rounded-xl border border-[#DCEAF7] bg-white px-4 py-3 pr-9 text-[13px] text-[#17477F] outline-none focus:border-[#62A8E3]"
             >
               <option value="All">All Students</option>
               {students.map((name) => (
@@ -395,13 +418,13 @@ const Attendance = () => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2d526f]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#17477F]" />
           </label>
           <label className="relative min-w-[190px] flex-1">
             <select
               value={courseFilter}
               onChange={(e) => setCourseFilter(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-[#c4d8e7] bg-white px-4 py-3 pr-9 text-[13px] text-[#263F52] outline-none focus:border-[#5f839b]"
+              className="w-full appearance-none rounded-xl border border-[#DCEAF7] bg-white px-4 py-3 pr-9 text-[13px] text-[#17477F] outline-none focus:border-[#62A8E3]"
             >
               <option value="All">All Courses</option>
               {courses.map((course) => (
@@ -410,10 +433,10 @@ const Attendance = () => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2d526f]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#17477F]" />
           </label>
-          <div className="flex min-w-[250px] flex-[1.2] items-center gap-2 rounded-xl border border-[#c4d8e7] bg-white px-3 py-2">
-            <CalendarRange className="h-4 w-4 shrink-0 text-[#5f839b]" />
+          <div className="flex min-w-[250px] flex-[1.2] items-center gap-2 rounded-xl border border-[#DCEAF7] bg-white px-3 py-2">
+            <CalendarRange className="h-4 w-4 shrink-0 text-[#4B8BC1]" />
             <input
               aria-label="Start date"
               type="date"
@@ -422,9 +445,9 @@ const Attendance = () => {
                 setStartDate(e.target.value);
                 setPeriod("Custom");
               }}
-              className="min-w-0 w-full text-[11px] text-[#2d526f] outline-none"
+              className="min-w-0 w-full text-[11px] text-[#52718F] outline-none"
             />
-            <span className="text-[#A68868]">—</span>
+            <span className="text-[#A0B4C8]">—</span>
             <input
               aria-label="End date"
               type="date"
@@ -434,7 +457,7 @@ const Attendance = () => {
                 setEndDate(e.target.value);
                 setPeriod("Custom");
               }}
-              className="min-w-0 w-full text-[11px] text-[#2d526f] outline-none"
+              className="min-w-0 w-full text-[11px] text-[#52718F] outline-none"
             />
           </div>
           <button
@@ -443,25 +466,26 @@ const Attendance = () => {
               setStartDate("");
               setEndDate("");
             }}
-            className="ml-auto flex items-center justify-center gap-2 rounded-xl bg-[#2d526f] px-5 py-3 text-[12px] font-semibold text-white transition hover:bg-[#263F52]"
+            className="ml-auto flex items-center justify-center gap-2 rounded-xl bg-[#398FD5] px-5 py-3 text-[12px] font-semibold text-white transition hover:bg-[#287DC1]"
           >
             <BarChart3 className="h-4 w-4" /> View Attendance
           </button>
         </Panel>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Total Students"
             value={todayTotal.toLocaleString()}
             detail="Across today's attendance records"
             icon={Users}
-            iconClass="bg-[#c4d8e7] text-[#2d526f]"
+            iconClass="bg-[#E8F4FF] text-[#4C9CDD]"
           />
           <StatCard
             title="Present Today"
             value={todayPresent.toLocaleString()}
             detail="Students marked present"
             icon={CheckCircle2}
-            iconClass="bg-[#c4d8e7] text-[#5f839b]"
+            iconClass="bg-[#E2F8F1] text-[#43C69A]"
             valueDetail={
               todayTotal ? `${percent(todayPresent, todayTotal)}%` : ""
             }
@@ -471,7 +495,7 @@ const Attendance = () => {
             value={todayAbsent.toLocaleString()}
             detail="Students not present"
             icon={CalendarDays}
-            iconClass="bg-[#c4d8e7] text-[#A68868]"
+            iconClass="bg-[#EAF3FF] text-[#5599D5]"
             valueDetail={
               todayTotal ? `${percent(todayAbsent, todayTotal)}%` : ""
             }
@@ -481,17 +505,18 @@ const Attendance = () => {
             value={`${average}%`}
             detail="For the selected date range"
             icon={Clock3}
-            iconClass="bg-[#c4d8e7] text-[#2d526f]"
+            iconClass="bg-[#E8F4FF] text-[#4C9CDD]"
           />
         </div>
+
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.55fr_1fr]">
           <Panel className="p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#263F52]">
-                <BarChart3 className="h-5 w-5 text-[#5f839b]" /> Attendance
+              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#123F78]">
+                <BarChart3 className="h-5 w-5 text-[#4B9CDD]" /> Attendance
                 Overview
               </h2>
-              <div className="flex rounded-xl bg-[#c4d8e7]/50 p-1">
+              <div className="flex rounded-xl bg-[#F0F6FC] p-1">
                 {["7 Days", "30 Days", "3 Months"].map((item) => (
                   <button
                     key={item}
@@ -500,7 +525,7 @@ const Attendance = () => {
                       setStartDate("");
                       setEndDate("");
                     }}
-                    className={`rounded-lg px-3 py-1.5 text-[10px] font-semibold ${period === item ? "bg-[#2d526f] text-white" : "text-[#263F52]"}`}
+                    className={`rounded-lg px-3 py-1.5 text-[10px] font-semibold ${period === item ? "bg-[#D8ECFF] text-[#287DC1]" : "text-[#53718E]"}`}
                   >
                     {item}
                   </button>
@@ -508,9 +533,9 @@ const Attendance = () => {
               </div>
             </div>
             <div className="relative h-[190px] pl-10 pr-2 pt-2">
-              <div className="absolute inset-x-10 top-2 bottom-7 flex flex-col justify-between text-[10px] text-[#2d526f]">
+              <div className="absolute inset-x-10 top-2 bottom-7 flex flex-col justify-between text-[10px] text-[#315D8C]">
                 {[100, 75, 50, 25, 0].map((n) => (
-                  <div key={n} className="relative border-t border-[#c4d8e7]">
+                  <div key={n} className="relative border-t border-[#E8F0F7]">
                     <span className="absolute -left-9 -top-2.5">{n}%</span>
                   </div>
                 ))}
@@ -528,8 +553,8 @@ const Attendance = () => {
                     y1="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor="#5f839b" stopOpacity=".30" />
-                    <stop offset="100%" stopColor="#5f839b" stopOpacity=".02" />
+                    <stop offset="0%" stopColor="#62B4F2" stopOpacity=".30" />
+                    <stop offset="100%" stopColor="#62B4F2" stopOpacity=".02" />
                   </linearGradient>
                 </defs>
                 <polygon
@@ -539,7 +564,7 @@ const Attendance = () => {
                 <polyline
                   points={points}
                   fill="none"
-                  stroke="#2d526f"
+                  stroke="#4DA8EA"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -551,12 +576,12 @@ const Attendance = () => {
                     cy={150 - (item.rate / maxRate) * 125}
                     r="4.5"
                     fill="white"
-                    stroke="#2d526f"
+                    stroke="#4DA8EA"
                     strokeWidth="2.5"
                   />
                 ))}
               </svg>
-              <div className="absolute bottom-0 left-10 right-2 flex justify-between text-[10px] text-[#2d526f]">
+              <div className="absolute bottom-0 left-10 right-2 flex justify-between text-[10px] text-[#315D8C]">
                 {trend
                   .filter((_, index) => index % 2 === 0 || index === 6)
                   .map((item) => (
@@ -565,12 +590,13 @@ const Attendance = () => {
               </div>
             </div>
           </Panel>
+
           <Panel className="p-4">
-            <h2 className="mb-4 text-[15px] font-bold text-[#263F52]">
+            <h2 className="mb-4 text-[15px] font-bold text-[#123F78]">
               Attendance by Course
             </h2>
             {courseBreakdown.length === 0 ? (
-              <div className="flex h-[165px] items-center justify-center text-[12px] text-[#5f839b]">
+              <div className="flex h-[165px] items-center justify-center text-[12px] text-[#8295A7]">
                 No attendance data for this range.
               </div>
             ) : (
@@ -583,17 +609,17 @@ const Attendance = () => {
                         .slice(0, 5)
                         .map(
                           (item, index) =>
-                            `${["#2d526f", "#5f839b", "#A68868", "#263F52", "#c4d8e7"][index]} 0 ${item.rate}%, transparent ${item.rate}% 100%`,
+                            `${["#4DA8EA", "#55CDB0", "#F5BD7C", "#A98AE8", "#7CB7D9"][index]} 0 ${item.rate}%, transparent ${item.rate}% 100%`,
                         )
                         .join(", ")})`,
                     }}
                   />
                   <div className="absolute inset-[27px] flex items-center justify-center rounded-full bg-white text-center">
                     <div>
-                      <strong className="block text-[22px] text-[#263F52]">
+                      <strong className="block text-[22px] text-[#123F78]">
                         {average}%
                       </strong>
-                      <span className="text-[10px] text-[#5f839b]">
+                      <span className="text-[10px] text-[#587A9B]">
                         Average
                       </span>
                     </div>
@@ -609,18 +635,18 @@ const Attendance = () => {
                         className="h-3 w-3 shrink-0 rounded-full"
                         style={{
                           backgroundColor: [
-                            "#2d526f",
-                            "#5f839b",
-                            "#A68868",
-                            "#263F52",
-                            "#c4d8e7",
+                            "#4DA8EA",
+                            "#55CDB0",
+                            "#F5BD7C",
+                            "#A98AE8",
+                            "#7CB7D9",
                           ][index],
                         }}
                       />
-                      <span className="min-w-0 flex-1 truncate text-[#2d526f]">
+                      <span className="min-w-0 flex-1 truncate text-[#42678D]">
                         {item.name}
                       </span>
-                      <strong className="text-[#263F52]">{item.rate}%</strong>
+                      <strong className="text-[#173F70]">{item.rate}%</strong>
                     </div>
                   ))}
                 </div>
@@ -628,22 +654,23 @@ const Attendance = () => {
             )}
           </Panel>
         </div>
+
         <Panel className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#263F52]">
-              <Users className="h-5 w-5 text-[#5f839b]" /> Recent Attendance
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#123F78]">
+              <Users className="h-5 w-5 text-[#4B9CDD]" /> Recent Attendance
               Records
             </h2>
             <div className="flex gap-2">
               <button
                 onClick={openAdd}
-                className="rounded-lg bg-[#2d526f] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#263F52]"
+                className="rounded-lg bg-[#398FD5] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#287DC1]"
               >
                 + Add Attendance
               </button>
               <button
                 onClick={() => setShowAll((v) => !v)}
-                className="rounded-lg bg-[#c4d8e7] px-3 py-2 text-[11px] font-semibold text-[#263F52]"
+                className="rounded-lg bg-[#EEF6FD] px-3 py-2 text-[11px] font-semibold text-[#287DC1]"
               >
                 {showAll ? "Show Less" : "View All"}
               </button>
@@ -652,18 +679,18 @@ const Attendance = () => {
           <div className="overflow-x-auto px-3 pb-3">
             {visibleRecords.length === 0 ? (
               <div className="flex min-h-[150px] flex-col items-center justify-center text-center">
-                <CalendarDays className="mb-2 h-8 w-8 text-[#5f839b]" />
-                <p className="text-[13px] font-semibold text-[#2d526f]">
+                <CalendarDays className="mb-2 h-8 w-8 text-[#A9C8E2]" />
+                <p className="text-[13px] font-semibold text-[#315D8C]">
                   No attendance records yet
                 </p>
-                <p className="mt-1 text-[11px] text-[#5f839b]">
+                <p className="mt-1 text-[11px] text-[#8295A7]">
                   Add an attendance record to start tracking attendance.
                 </p>
               </div>
             ) : (
               <table className="w-full min-w-[720px] text-left">
                 <thead>
-                  <tr className="bg-[#c4d8e7] text-[11px] font-semibold text-[#263F52]">
+                  <tr className="bg-[#EDF5FC] text-[11px] font-semibold text-[#173F70]">
                     <th className="rounded-l-lg px-4 py-3">Date</th>
                     <th className="px-4 py-3">Course</th>
                     <th className="px-4 py-3">Status</th>
@@ -675,7 +702,7 @@ const Attendance = () => {
                     <th className="px-3 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#c4d8e7]">
+                <tbody className="divide-y divide-[#EDF2F7]">
                   {visibleRecords.map((record) => {
                     const course = courses.find(
                       (item) => String(item.id) === String(record.courseId),
@@ -689,17 +716,17 @@ const Attendance = () => {
                     return (
                       <tr
                         key={record.id}
-                        className="text-[11px] text-[#2d526f] hover:bg-[#c4d8e7]/20"
+                        className="text-[11px] text-[#315D8C] hover:bg-[#F8FBFE]"
                       >
                         <td className="px-4 py-3">{safeDate(record.date)}</td>
-                        <td className="px-4 py-3 font-medium text-[#263F52]">
+                        <td className="px-4 py-3 font-medium text-[#214F7F]">
                           {course?.title ||
                             record.courseTitle ||
                             "Unknown Course"}
                         </td>
                         <td className="px-4 py-3">
                           <span
-                            className={`rounded-full px-3 py-1 text-[10px] font-semibold ${status === "High" ? "bg-[#c4d8e7] text-[#2d526f]" : status === "Good" ? "bg-[#5f839b]/15 text-[#2d526f]" : "bg-[#A68868]/20 text-[#A68868]"}`}
+                            className={`rounded-full px-3 py-1 text-[10px] font-semibold ${status === "High" ? "bg-[#E1F8F0] text-[#35A984]" : status === "Good" ? "bg-[#E5F1FF] text-[#398FD5]" : "bg-[#FFF1E7] text-[#C58A4E]"}`}
                           >
                             {status}
                           </span>
@@ -718,7 +745,7 @@ const Attendance = () => {
                             <button
                               title="Edit"
                               onClick={() => openEdit(record)}
-                              className="rounded-lg p-1.5 text-[#5f839b] hover:bg-[#c4d8e7]"
+                              className="rounded-lg p-1.5 text-[#398FD5] hover:bg-[#EAF4FD]"
                             >
                               <Eye className="h-4 w-4" />
                             </button>
@@ -734,7 +761,7 @@ const Attendance = () => {
                                     old.filter((item) => item.id !== record.id),
                                   );
                               }}
-                              className="rounded-lg p-1.5 text-[#A68868] hover:bg-[#A68868]/15"
+                              className="rounded-lg p-1.5 text-[#C66B6B] hover:bg-[#FFF0F0]"
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -749,28 +776,29 @@ const Attendance = () => {
           </div>
         </Panel>
       </div>
+
       {modalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#263F52]/45 p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#102F50]/45 p-4">
           <div className="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-[#c4d8e7] pb-3">
+            <div className="mb-4 flex items-center justify-between border-b border-[#E5EEF5] pb-3">
               <div>
-                <h3 className="text-[17px] font-bold text-[#263F52]">
+                <h3 className="text-[17px] font-bold text-[#173F70]">
                   {editingId ? "Edit Attendance" : "Add Attendance"}
                 </h3>
-                <p className="mt-1 text-[11px] text-[#5f839b]">
+                <p className="mt-1 text-[11px] text-[#8295A7]">
                   Record the attendance for a course and date.
                 </p>
               </div>
               <button
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg bg-[#c4d8e7] p-2 text-[#2d526f]"
+                className="rounded-lg bg-[#F0F6FC] p-2 text-[#52718F]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={saveRecord} className="space-y-3">
               <label className="block">
-                <span className="mb-1.5 block text-[11px] font-semibold text-[#2d526f]">
+                <span className="mb-1.5 block text-[11px] font-semibold text-[#42678D]">
                   Course
                 </span>
                 <select
@@ -779,7 +807,7 @@ const Attendance = () => {
                   onChange={(e) =>
                     setForm({ ...form, courseId: e.target.value })
                   }
-                  className="w-full rounded-xl border border-[#c4d8e7] px-3 py-2.5 text-[12px] outline-none focus:border-[#5f839b]"
+                  className="w-full rounded-xl border border-[#DCEAF7] px-3 py-2.5 text-[12px] outline-none focus:border-[#62A8E3]"
                 >
                   <option value="">Select course</option>
                   {courses.map((course) => (
@@ -790,7 +818,7 @@ const Attendance = () => {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-[11px] font-semibold text-[#2d526f]">
+                <span className="mb-1.5 block text-[11px] font-semibold text-[#42678D]">
                   Date
                 </span>
                 <input
@@ -798,12 +826,12 @@ const Attendance = () => {
                   type="date"
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="w-full rounded-xl border border-[#c4d8e7] px-3 py-2.5 text-[12px] outline-none focus:border-[#5f839b]"
+                  className="w-full rounded-xl border border-[#DCEAF7] px-3 py-2.5 text-[12px] outline-none focus:border-[#62A8E3]"
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label>
-                  <span className="mb-1.5 block text-[11px] font-semibold text-[#2d526f]">
+                  <span className="mb-1.5 block text-[11px] font-semibold text-[#42678D]">
                     Students Present
                   </span>
                   <input
@@ -816,11 +844,11 @@ const Attendance = () => {
                       setForm({ ...form, present: e.target.value })
                     }
                     placeholder="e.g. 42"
-                    className="w-full rounded-xl border border-[#c4d8e7] px-3 py-2.5 text-[12px] outline-none focus:border-[#5f839b]"
+                    className="w-full rounded-xl border border-[#DCEAF7] px-3 py-2.5 text-[12px] outline-none focus:border-[#62A8E3]"
                   />
                 </label>
                 <label>
-                  <span className="mb-1.5 block text-[11px] font-semibold text-[#2d526f]">
+                  <span className="mb-1.5 block text-[11px] font-semibold text-[#42678D]">
                     Total Students
                   </span>
                   <input
@@ -833,26 +861,26 @@ const Attendance = () => {
                       setForm({ ...form, total: e.target.value })
                     }
                     placeholder="e.g. 50"
-                    className="w-full rounded-xl border border-[#c4d8e7] px-3 py-2.5 text-[12px] outline-none focus:border-[#5f839b]"
+                    className="w-full rounded-xl border border-[#DCEAF7] px-3 py-2.5 text-[12px] outline-none focus:border-[#62A8E3]"
                   />
                 </label>
               </div>
               {error && (
-                <p className="rounded-lg bg-[#A68868]/15 px-3 py-2 text-[11px] text-[#A68868]">
+                <p className="rounded-lg bg-[#FFF0F0] px-3 py-2 text-[11px] text-[#B65C5C]">
                   {error}
                 </p>
               )}
-              <div className="flex justify-end gap-2 border-t border-[#c4d8e7] pt-3">
+              <div className="flex justify-end gap-2 border-t border-[#E5EEF5] pt-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-[#c4d8e7] px-4 py-2.5 text-[11px] font-semibold text-[#2d526f]"
+                  className="rounded-xl border border-[#DCEAF7] px-4 py-2.5 text-[11px] font-semibold text-[#52718F]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#2d526f] px-5 py-2.5 text-[11px] font-semibold text-white hover:bg-[#263F52]"
+                  className="rounded-xl bg-[#398FD5] px-5 py-2.5 text-[11px] font-semibold text-white hover:bg-[#287DC1]"
                 >
                   {editingId ? "Update Record" : "Save Attendance"}
                 </button>
@@ -864,4 +892,5 @@ const Attendance = () => {
     </AdminLayout>
   );
 };
+
 export default Attendance;

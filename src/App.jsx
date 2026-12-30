@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
@@ -10,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import SystemAnalytics from "./pages/admin/SystemAnalytics";
 import ActivityOverview from "./pages/admin/ActivityOverview";
+import DepartmentsPrograms from "./pages/admin/DepartmentsPrograms";
 import AcademicYearsSemesters from "./pages/admin/AcademicYearsSemesters";
 import ClassesSubjects from "./pages/admin/ClassesSubjects";
 import MyCourses from "./pages/MyCourses";
@@ -38,24 +38,9 @@ import TransactionsPayments from "./pages/admin/TransactionsPayments";
 import FeesInvoices from "./pages/admin/FeesInvoices";
 import DiscountsRefunds from "./pages/admin/DiscountsRefunds";
 import CommentQA from "./pages/admin/CommentQA";
-import SupportTickets from "./pages/admin/SupportTickets";
-import Announcements from "./pages/admin/AnnouncementsMessages";
-import BankPortal from "./pages/admin/BankPortal";
-import AICommandCenter from "./pages/admin/AiCommandCenter";
-import StudentPerformanceInsights from "./pages/admin/StudentPerformanceInsights";
-import AtRiskStudentDetection from "./pages/admin/AtRiskStudentDetection";
-import AiCourseAssistant from "./pages/admin/AiCourseAssistant";
-import ExamQuestionsGenerator from "./pages/admin/ExamQuestionsGenerator";
-import AIReportsRecommendations from "./pages/admin/AIReportsRecommendations";
 import "./App.css";
 
 function App() {
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme");
-
-    document.documentElement.classList.toggle("dark", savedTheme === "dark");
-  }, []);
-
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
@@ -85,7 +70,14 @@ function App() {
       />
       <Route path="/pages/admin/analytics" element={<SystemAnalytics />} />
       <Route path="/pages/admin/activity" element={<ActivityOverview />} />
-
+      <Route
+        path="/pages/admin/departments-programs"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <DepartmentsPrograms />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/pages/admin/academic-years"
         element={
@@ -185,34 +177,6 @@ function App() {
         element={<DiscountsRefunds />}
       />
       <Route path="/pages/admin/comment-qa" element={<CommentQA />} />
-      <Route path="/pages/admin/support-tickets" element={<SupportTickets />} />
-      <Route path="/pages/admin/announcements" element={<Announcements />} />
-      <Route path="/pages/admin/bank-portal" element={<BankPortal />} />
-      <Route
-        path="/pages/admin/ai-command-center"
-        element={<AICommandCenter />}
-      />
-      <Route
-        path="/pages/admin/student-performance-insights"
-        element={<StudentPerformanceInsights />}
-      />
-      <Route
-        path="/pages/admin/at-risk-student-detection"
-        element={<AtRiskStudentDetection />}
-      />
-      <Route
-        path="/pages/admin/ai-course-assistant"
-        element={<AiCourseAssistant />}
-      />
-
-      <Route
-        path="/pages/admin/exam-questions-generator"
-        element={<ExamQuestionsGenerator />}
-      />
-      <Route
-        path="/pages/admin/ai-reports-recommendations"
-        element={<AIReportsRecommendations />}
-      />
 
       {/* Student Pages */}
       <Route
