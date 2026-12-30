@@ -27,12 +27,13 @@ import {
   Eye,
   Pencil,
   ChevronLeft,
-  MoreVertical,
   Building2,
   Filter,
+  Activity,
 } from "lucide-react";
 
 const PAGE_SIZE = 5;
+const ACTIVITY_STORAGE_KEY = "lms_class_subject_activities";
 
 function readStorage(key, initialData) {
   try {
@@ -43,8 +44,157 @@ function readStorage(key, initialData) {
   }
 }
 
+// Reusable status badge
+function Status({ status }) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+        status === "Active"
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-red-50 text-red-600"
+      }`}
+    >
+      {status || "N/A"}
+    </span>
+  );
+}
+
+// Reusable pagination
+function Pagination({ page, totalPages, onChange, total }) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-[#71808B]">
+        Showing {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} to{" "}
+        {Math.min(page * PAGE_SIZE, total)} of {total} records
+      </p>
+
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onChange(Math.max(1, page - 1))}
+          disabled={page === 1}
+          className="rounded-md border p-1.5 text-[#345A70] disabled:opacity-30"
+        >
+          <ChevronLeft size={16} />
+        </button>
+
+        {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+          (number) => (
+            <button
+              type="button"
+              key={number}
+              onClick={() => onChange(number)}
+              className={`h-7 min-w-7 rounded-md px-2 text-xs ${
+                page === number
+                  ? "bg-[#345A70] text-white"
+                  : "border text-[#71808B] hover:bg-slate-50"
+              }`}
+            >
+              {number}
+            </button>
+          )
+        )}
+
+        <button
+          type="button"
+          onClick={() => onChange(Math.min(totalPages, page + 1))}
+          disabled={page === totalPages}
+          className="rounded-md border p-1.5 text-[#345A70] disabled:opacity-30"
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Reusable filter
+function FilterSelect({ value, onChange, children }) {
+  return (
+    <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
+      <Filter size={13} className="text-[#71808B]" />
+      <select
+        value={value}
+        onChange={onChange}
+        className="max-w-36 bg-transparent text-xs text-[#345A70] outline-none"
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
+// Reusable details modal
+function DetailsModal({ title, subtitle, item, fields, onClose }) {
+  if (!item) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-slate-200 p-5">
+          <div>
+            <h2 className="text-xl font-bold text-[#071739]">{title}</h2>
+            <p className="mt-1 text-xs text-[#71808B]">{subtitle}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-5">
+          <div className="rounded-xl bg-[#345A70]/5 p-4">
+            <p className="text-xs text-slate-500">{fields[0].label}</p>
+            <h3 className="mt-1 text-lg font-bold text-[#345A70]">
+              {item[fields[0].key] ?? "N/A"}
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {fields.slice(1).map((field) => (
+              <div
+                key={field.key}
+                className="rounded-xl border border-slate-200 p-4"
+              >
+                <p className="text-xs text-slate-500">{field.label}</p>
+                <div className="mt-2 text-sm font-semibold text-slate-800">
+                  {field.key === "status" ? (
+                    <Status status={item[field.key]} />
+                  ) : (
+                    item[field.key] ?? "N/A"
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex justify-end border-t border-slate-200 p-5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-[#345A70] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#263F52]"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ClassesSubjects() {
-  // Data
+  // Main data
   const [classes, setClasses] = useState(() =>
     readStorage(STORAGE_KEYS_CLASSES.classes, INITIAL_CLASSES)
   );
@@ -53,7 +203,15 @@ function ClassesSubjects() {
     readStorage(STORAGE_KEYS_CLASSES.subjects, INITIAL_SUBJECTS)
   );
 
-  const [activities] = useState(INITIAL_CLASS_ACTIVITIES);
+  // Activities: stored permanently in localStorage
+  const [activities, setActivities] = useState(() =>
+    readStorage(ACTIVITY_STORAGE_KEY, INITIAL_CLASS_ACTIVITIES)
+  );
+
+  // Details modals
+  const [viewingClass, setViewingClass] = useState(null);
+  const [viewingSubject, setViewingSubject] = useState(null);
+  const [showAllActivities, setShowAllActivities] = useState(false);
 
   // Search and filters
   const [classSearch, setClassSearch] = useState("");
@@ -66,7 +224,7 @@ function ClassesSubjects() {
   const [classPage, setClassPage] = useState(1);
   const [subjectPage, setSubjectPage] = useState(1);
 
-  // Modals
+  // Add/edit modals
   const [showClassModal, setShowClassModal] = useState(false);
   const [showSubjectModal, setShowSubjectModal] = useState(false);
   const [editingClass, setEditingClass] = useState(null);
@@ -91,7 +249,7 @@ function ClassesSubjects() {
   const [classForm, setClassForm] = useState(emptyClassForm);
   const [subjectForm, setSubjectForm] = useState(emptySubjectForm);
 
-  // Save to localStorage
+  // Save data
   useEffect(() => {
     localStorage.setItem(
       STORAGE_KEYS_CLASSES.classes,
@@ -105,6 +263,25 @@ function ClassesSubjects() {
       JSON.stringify(subjects)
     );
   }, [subjects]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      ACTIVITY_STORAGE_KEY,
+      JSON.stringify(activities)
+    );
+  }, [activities]);
+
+  // Add a new activity
+  const addActivity = (text) => {
+    const newActivity = {
+      id: Date.now() + Math.random(),
+      text,
+      time: new Date().toLocaleString(),
+      createdAt: Date.now(),
+    };
+
+    setActivities((prev) => [newActivity, ...prev]);
+  };
 
   // Statistics
   const totalStudents = classes.reduce(
@@ -207,8 +384,10 @@ function ClassesSubjects() {
           item.id === editingClass.id ? newClass : item
         )
       );
+      addActivity(`Class "${newClass.name}" was updated.`);
     } else {
       setClasses((prev) => [...prev, newClass]);
+      addActivity(`New class "${newClass.name}" was created.`);
     }
 
     setClassForm(emptyClassForm);
@@ -232,8 +411,10 @@ function ClassesSubjects() {
           item.id === editingSubject.id ? newSubject : item
         )
       );
+      addActivity(`Subject "${newSubject.name}" was updated.`);
     } else {
       setSubjects((prev) => [...prev, newSubject]);
+      addActivity(`New subject "${newSubject.name}" was added.`);
     }
 
     setSubjectForm(emptySubjectForm);
@@ -267,85 +448,26 @@ function ClassesSubjects() {
 
   // Delete handlers
   const deleteClass = (id) => {
+    const item = classes.find((classItem) => classItem.id === id);
+    if (!item) return;
+
     if (window.confirm("Are you sure you want to delete this class?")) {
-      setClasses((prev) => prev.filter((item) => item.id !== id));
+      setClasses((prev) => prev.filter((classItem) => classItem.id !== id));
+      addActivity(`Class "${item.name}" was deleted.`);
     }
   };
 
   const deleteSubject = (id) => {
+    const item = subjects.find((subjectItem) => subjectItem.id === id);
+    if (!item) return;
+
     if (window.confirm("Are you sure you want to delete this subject?")) {
-      setSubjects((prev) => prev.filter((item) => item.id !== id));
+      setSubjects((prev) =>
+        prev.filter((subjectItem) => subjectItem.id !== id)
+      );
+      addActivity(`Subject "${item.name}" was deleted.`);
     }
   };
-
-  // Pagination component
-  const Pagination = ({ page, totalPages, onChange, total }) => (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-[#71808B]">
-        Showing {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} to{" "}
-        {Math.min(page * PAGE_SIZE, total)} of {total} records
-      </p>
-
-      <div className="flex items-center gap-1">
-        <button
-          onClick={() => onChange(Math.max(1, page - 1))}
-          disabled={page === 1}
-          className="rounded-md border p-1.5 text-[#345A70] disabled:opacity-30"
-        >
-          <ChevronLeft size={16} />
-        </button>
-
-        {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-          (number) => (
-            <button
-              key={number}
-              onClick={() => onChange(number)}
-              className={`h-7 min-w-7 rounded-md px-2 text-xs ${
-                page === number
-                  ? "bg-[#345A70] text-white"
-                  : "border text-[#71808B] hover:bg-slate-50"
-              }`}
-            >
-              {number}
-            </button>
-          )
-        )}
-
-        <button
-          onClick={() => onChange(Math.min(totalPages, page + 1))}
-          disabled={page === totalPages}
-          className="rounded-md border p-1.5 text-[#345A70] disabled:opacity-30"
-        >
-          <ChevronRight size={16} />
-        </button>
-      </div>
-    </div>
-  );
-
-  const Status = ({ status }) => (
-    <span
-      className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-        status === "Active"
-          ? "bg-emerald-50 text-emerald-700"
-          : "bg-red-50 text-red-600"
-      }`}
-    >
-      {status}
-    </span>
-  );
-
-  const FilterSelect = ({ value, onChange, children }) => (
-    <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-      <Filter size={13} className="text-[#71808B]" />
-      <select
-        value={value}
-        onChange={onChange}
-        className="max-w-36 bg-transparent text-xs text-[#345A70] outline-none"
-      >
-        {children}
-      </select>
-    </div>
-  );
 
   return (
     <AdminLayout>
@@ -373,6 +495,7 @@ function ClassesSubjects() {
           </div>
 
           <button
+            type="button"
             onClick={() => {
               setEditingClass(null);
               setClassForm(emptyClassForm);
@@ -527,18 +650,16 @@ function ClassesSubjects() {
                       <td className="p-3">
                         <div className="flex items-center gap-1">
                           <button
+                            type="button"
                             title="View class"
-                            onClick={() =>
-                              alert(
-                                `Class: ${item.name}\nDepartment: ${item.department}\nStudents: ${item.students}`
-                              )
-                            }
+                            onClick={() => setViewingClass(item)}
                             className="rounded p-1 text-[#345A70] hover:bg-blue-50"
                           >
                             <Eye size={14} />
                           </button>
 
                           <button
+                            type="button"
                             title="Edit class"
                             onClick={() => openEditClass(item)}
                             className="rounded p-1 text-[#345A70] hover:bg-blue-50"
@@ -547,6 +668,7 @@ function ClassesSubjects() {
                           </button>
 
                           <button
+                            type="button"
                             title="Delete class"
                             onClick={() => deleteClass(item.id)}
                             className="rounded p-1 text-red-500 hover:bg-red-50"
@@ -560,10 +682,7 @@ function ClassesSubjects() {
 
                   {visibleClasses.length === 0 && (
                     <tr>
-                      <td
-                        colSpan="7"
-                        className="p-6 text-center text-slate-400"
-                      >
+                      <td colSpan="7" className="p-6 text-center text-slate-400">
                         No classes found.
                       </td>
                     </tr>
@@ -591,6 +710,7 @@ function ClassesSubjects() {
               </div>
 
               <button
+                type="button"
                 onClick={() => {
                   setEditingSubject(null);
                   setSubjectForm(emptySubjectForm);
@@ -675,18 +795,16 @@ function ClassesSubjects() {
                       <td className="p-3">
                         <div className="flex items-center gap-1">
                           <button
+                            type="button"
                             title="View subject"
-                            onClick={() =>
-                              alert(
-                                `Subject: ${item.name}\nDepartment: ${item.department}\nCredits: ${item.credits}`
-                              )
-                            }
+                            onClick={() => setViewingSubject(item)}
                             className="rounded p-1 text-[#345A70] hover:bg-blue-50"
                           >
                             <Eye size={14} />
                           </button>
 
                           <button
+                            type="button"
                             title="Edit subject"
                             onClick={() => openEditSubject(item)}
                             className="rounded p-1 text-[#345A70] hover:bg-blue-50"
@@ -695,6 +813,7 @@ function ClassesSubjects() {
                           </button>
 
                           <button
+                            type="button"
                             title="Delete subject"
                             onClick={() => deleteSubject(item.id)}
                             className="rounded p-1 text-red-500 hover:bg-red-50"
@@ -708,10 +827,7 @@ function ClassesSubjects() {
 
                   {visibleSubjects.length === 0 && (
                     <tr>
-                      <td
-                        colSpan="6"
-                        className="p-6 text-center text-slate-400"
-                      >
+                      <td colSpan="6" className="p-6 text-center text-slate-400">
                         No subjects found.
                       </td>
                     </tr>
@@ -741,9 +857,7 @@ function ClassesSubjects() {
                   Class Distribution
                 </h2>
               </div>
-              <span className="text-xs text-[#71808B]">
-                By Level
-              </span>
+              <span className="text-xs text-[#71808B]">By Level</span>
             </div>
 
             <div className="flex flex-col items-center gap-5 sm:flex-row">
@@ -761,9 +875,7 @@ function ClassesSubjects() {
                   <span className="text-2xl font-bold text-[#071739]">
                     {classes.length}
                   </span>
-                  <span className="text-xs text-[#71808B]">
-                    Classes
-                  </span>
+                  <span className="text-xs text-[#71808B]">Classes</span>
                 </div>
               </div>
 
@@ -798,20 +910,25 @@ function ClassesSubjects() {
 
           {/* Recent Activities */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Clock3 size={19} className="text-[#345A70]" />
                 <h2 className="font-bold text-[#071739]">
                   Recent Activities
                 </h2>
               </div>
-              <span className="text-xs text-[#345A70]">
+
+              <button
+                type="button"
+                onClick={() => setShowAllActivities(true)}
+                className="whitespace-nowrap text-xs font-semibold text-[#345A70] hover:underline"
+              >
                 View All →
-              </span>
+              </button>
             </div>
 
             <div className="space-y-5">
-              {activities.map((activity, index) => (
+              {activities.slice(0, 4).map((activity, index) => (
                 <div
                   key={activity.id}
                   className="flex items-start gap-3"
@@ -836,6 +953,12 @@ function ClassesSubjects() {
                   </div>
                 </div>
               ))}
+
+              {activities.length === 0 && (
+                <p className="py-5 text-center text-xs text-slate-400">
+                  No activities yet.
+                </p>
+              )}
             </div>
           </section>
 
@@ -844,9 +967,7 @@ function ClassesSubjects() {
             <div className="mb-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Brain size={20} className="text-[#345A70]" />
-                <h2 className="font-bold text-[#071739]">
-                  AI Insights
-                </h2>
+                <h2 className="font-bold text-[#071739]">AI Insights</h2>
               </div>
 
               <span className="rounded-full bg-orange-100 px-2 py-1 text-xs text-orange-700">
@@ -897,6 +1018,7 @@ function ClassesSubjects() {
                 </h2>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setShowClassModal(false);
                     setEditingClass(null);
@@ -990,6 +1112,7 @@ function ClassesSubjects() {
                 </h2>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setShowSubjectModal(false);
                     setEditingSubject(null);
@@ -1064,6 +1187,125 @@ function ClassesSubjects() {
           </div>
         )}
 
+        {/* View Class Details */}
+        <DetailsModal
+          title="Class Details"
+          subtitle="Complete information about this class"
+          item={viewingClass}
+          onClose={() => setViewingClass(null)}
+          fields={[
+            { key: "name", label: "Class Name" },
+            { key: "department", label: "Department" },
+            { key: "level", label: "Level" },
+            { key: "students", label: "Students" },
+            { key: "status", label: "Status" },
+          ]}
+        />
+
+        {/* View Subject Details */}
+        <DetailsModal
+          title="Subject Details"
+          subtitle="Complete information about this subject"
+          item={viewingSubject}
+          onClose={() => setViewingSubject(null)}
+          fields={[
+            { key: "name", label: "Subject Name" },
+            { key: "department", label: "Department" },
+            { key: "credits", label: "Credits" },
+            { key: "status", label: "Status" },
+          ]}
+        />
+
+        {/* View All Activities */}
+        {showAllActivities && (
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setShowAllActivities(false)}
+          >
+            <div
+              className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 p-5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Activity size={21} className="text-[#345A70]" />
+                    <h2 className="text-xl font-bold text-[#071739]">
+                      All Activities
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-xs text-[#71808B]">
+                    Complete history of class and subject activities
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAllActivities(false)}
+                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto p-5">
+                <div className="mb-4 rounded-lg bg-[#345A70]/5 p-3">
+                  <p className="text-sm font-semibold text-[#345A70]">
+                    {activities.length} Activities Recorded
+                  </p>
+                </div>
+
+                {activities.length > 0 ? (
+                  <div className="space-y-4">
+                    {activities.map((activity, index) => (
+                      <div
+                        key={activity.id ?? index}
+                        className="flex items-start gap-3 rounded-xl border border-slate-100 p-4"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#345A70]">
+                          <CheckCircle2 size={19} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[#071739]">
+                            {activity.text}
+                          </p>
+                          <p className="mt-1 text-xs text-[#71808B]">
+                            {activity.time || "Previously recorded"}
+                          </p>
+                        </div>
+
+                        <span className="text-xs text-slate-400">
+                          #{index + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-12 text-center">
+                    <Activity
+                      size={36}
+                      className="mx-auto mb-3 text-slate-300"
+                    />
+                    <p className="text-sm text-slate-500">
+                      No activities have been recorded yet.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end border-t border-slate-200 p-5">
+                <button
+                  type="button"
+                  onClick={() => setShowAllActivities(false)}
+                  className="rounded-lg bg-[#345A70] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#263F52]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </AdminLayout>
   );
