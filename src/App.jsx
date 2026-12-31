@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
@@ -38,6 +37,8 @@ import CommentQA from "./pages/admin/CommentQA";
 import ClassesSubjects from "./pages/admin/ClassesSubjects";
 import GeneralSettings from "./pages/admin/GeneralSettings";
 import NotificationTemplates from "./pages/admin/NotificationTemplates";
+import ActivityLogs from "./pages/admin/ActivityLogs";
+import LoginHistory from "./pages/admin/LoginHistory";
 
 import "./App.css";
 
@@ -95,17 +96,11 @@ function App() {
         element={<ExamCategoriesQuestions />}
       />
 
-      <Route
-        path="/pages/admin/exam-management"
-        element={<ExamManagement />}
-      />
+      <Route path="/pages/admin/exam-management" element={<ExamManagement />} />
 
       <Route path="/pages/admin/grade-results" element={<GradeResults />} />
 
-      <Route
-        path="/pages/admin/course-progress"
-        element={<CourseProgress />}
-      />
+      <Route path="/pages/admin/course-progress" element={<CourseProgress />} />
 
       <Route
         path="/pages/admin/progress-reports"
@@ -134,6 +129,22 @@ function App() {
         element={
           <ProtectedRoute allowedRole="admin">
             <ClassesSubjects />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/activity-logs"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <ActivityLogs />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pages/admin/login-history"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <LoginHistory />
           </ProtectedRoute>
         }
       />
